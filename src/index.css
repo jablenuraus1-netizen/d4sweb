@@ -2607,7 +2607,7 @@ textarea {
 
 /* Services cards — staggered entrance with a soft neural-glass lift */
 .services-redesign .services-build-card {
-  animation: servicesCardReveal 680ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: servicesCardReveal 680ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
   backface-visibility: hidden;
 }
 
