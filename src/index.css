@@ -2708,3 +2708,20 @@ textarea {
     overflow: visible;
   }
 }
+
+
+/* Tighten the transition from Services filters to the capability list. */
+.services-page-hero {
+  padding-bottom: 24px;
+}
+.services-redesign > .section:first-of-type {
+  padding-top: 36px;
+}
+@media (max-width: 760px) {
+  .services-page-hero {
+    padding-bottom: 20px;
+  }
+  .services-redesign > .section:first-of-type {
+    padding-top: 30px;
+  }
+}
