@@ -799,14 +799,22 @@ export const OUTCOME_SLUG_ALIASES: Record<string, string> = {
   'clinic-patient-booking': 'clinic-scheduling-intake',
 };
 
+function safeDecodeParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw).trim().toLowerCase();
+  } catch {
+    return raw.trim().toLowerCase();
+  }
+}
+
 export function resolveBuild(rawId: string): BuildItem | undefined {
-  const key = decodeURIComponent(rawId).trim().toLowerCase();
+  const key = safeDecodeParam(rawId);
   const canonical = BUILD_ID_ALIASES[key] ?? key;
   return BUILDS.find((item) => item.id === canonical);
 }
 
 export function resolveOutcome(rawSlug: string): OutcomeItem | undefined {
-  const key = decodeURIComponent(rawSlug).trim().toLowerCase();
+  const key = safeDecodeParam(rawSlug);
   const canonical = OUTCOME_SLUG_ALIASES[key] ?? key;
   return OUTCOMES.find((item) => item.slug === canonical);
 }
