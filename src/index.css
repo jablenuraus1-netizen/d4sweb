@@ -2700,37 +2700,43 @@ textarea {
     touch-action: pan-y;
   }
 
-  .services-page-hero {
-    padding-bottom: 32px !important;
-  }
-
   .services-redesign {
     overflow: visible;
   }
 }
 
-
-/* Tighten the transition from Services filters to the capability list. */
-.services-page-hero {
+/* Services category layout: keep each vertical gap owned by one element.
+   Filtered results sit immediately after the hero instead of stacking two
+   section paddings. The All view retains a small transition to its groups. */
+.services-redesign .services-page-hero {
   padding-bottom: 24px;
 }
-.services-redesign > .section:first-of-type {
-  padding-top: 36px;
-}
-@media (max-width: 760px) {
-  .services-page-hero {
-    padding-bottom: 20px;
-  }
-  .services-redesign > .section:first-of-type {
-    padding-top: 30px;
-  }
+
+.services-redesign .page-intro-copy {
+  margin-bottom: 0;
 }
 
+.services-redesign .services-controls {
+  margin: 24px 0 0;
+}
 
-/* Services: remove the large default section gap directly below the category filters.
-   The previous selector targeted :first-of-type, but the hero is also a section,
-   so it never matched this second section. */
-.services-redesign > section.section {
+.services-redesign .services-controls.controls-bar {
+  margin-bottom: 0;
+}
+
+.services-redesign .services-page-hero > .container > .services-cards-grid {
+  margin-top: 24px;
+}
+
+.services-redesign.is-filtered .services-page-hero {
+  padding-bottom: 0 !important;
+}
+
+.services-redesign.is-filtered .services-filtered-results {
+  padding: 16px 0 72px;
+}
+
+.services-redesign:not(.is-filtered) > section.section {
   padding-top: 12px;
 }
 
@@ -2739,49 +2745,32 @@ textarea {
 }
 
 @media (max-width: 760px) {
-  .services-redesign > section.section {
-    padding-top: 8px;
+  .services-redesign .services-page-hero {
+    padding-top: 36px;
+    padding-bottom: 18px !important;
   }
-}
 
-
-/* Filtered Services categories use one consistent results layout directly below filters. */
-.services-filtered-results {
-  padding: 24px 0 72px;
-}
-@media (max-width: 760px) {
-  .services-filtered-results {
-    padding: 18px 0 48px;
-  }
-}
-
-
-/* Services category filters: one controlled vertical rhythm in every state.
-   The shared intro, controls bar, and result section previously stacked their
-   default margins/padding, creating an oversized gap after category selection. */
-.services-redesign .services-page-hero .page-intro-copy {
-  margin-bottom: 0;
-}
-.services-redesign .services-page-hero .services-controls {
-  margin: 24px 0 0;
-}
-.services-redesign .services-page-hero .services-controls.controls-bar {
-  margin-bottom: 0;
-}
-.services-redesign .services-page-hero > .container > .services-cards-grid {
-  margin-top: 24px;
-}
-.services-redesign .services-filtered-results {
-  padding: 24px 0 72px;
-}
-@media (max-width: 760px) {
-  .services-redesign .services-page-hero .services-controls {
+  .services-redesign .services-controls {
     margin-top: 20px;
   }
+
   .services-redesign .services-page-hero > .container > .services-cards-grid {
     margin-top: 18px;
   }
+
+  .services-redesign.is-filtered .services-page-hero {
+    padding-bottom: 0 !important;
+  }
+
+  .services-redesign.is-filtered .services-filtered-results {
+    padding-top: 12px;
+  }
+
+  .services-redesign:not(.is-filtered) > section.section {
+    padding-top: 8px;
+  }
+
   .services-redesign .services-filtered-results {
-    padding: 18px 0 48px;
+    padding-bottom: 48px;
   }
 }
