@@ -73,7 +73,7 @@ export function ServicesPage() {
 
   return (
     <div className="services-redesign">
-      <section className="page-hero services-page-hero" style={{ paddingBottom: 72 }}>
+      <section className="page-hero services-page-hero">
         <div className="container">
           <div className="page-intro-copy">
             <p className="eyebrow">
