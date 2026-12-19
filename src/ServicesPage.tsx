@@ -23,15 +23,11 @@ export function ServicesPage() {
     'Web Apps': BUILDS.filter((build) => categoryOf(build.group) === 'Web Apps').length,
   }), []);
 
-  const featuredVisible = active === 'All'
-    ? featured
-    : featured.filter((build) => categoryOf(build.group) === active);
+  const featuredVisible = active === 'All' ? featured : [];
   const visible = active === 'All'
     ? remaining
-    : remaining.filter((build) => categoryOf(build.group) === active);
-  const groups: Exclude<Category, 'All'>[] = active === 'All'
-    ? ['Automation', 'Software', 'Web Apps']
-    : [active];
+    : BUILDS.filter((build) => categoryOf(build.group) === active);
+  const groups: Exclude<Category, 'All'>[] = ['Automation', 'Software', 'Web Apps'];
 
   useEffect(() => {
     document.title = 'Services | D4S Platform — Automation, Software & Web Apps';
@@ -112,27 +108,37 @@ export function ServicesPage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="container" aria-live="polite">
-          {groups.map((group) => {
-            const items = visible.filter((build) => categoryOf(build.group) === group);
-            if (!items.length) return null;
-            return (
-              <div className="services-group" key={group}>
-                <div className="section-head">
-                  <div>
-                    <p className="eyebrow">Explore our capabilities</p>
-                    <h2 className="section-title">{active === 'All' ? group : 'Explore ' + group}</h2>
+      {active === 'All' ? (
+        <section className="section">
+          <div className="container" aria-live="polite">
+            {groups.map((group) => {
+              const items = visible.filter((build) => categoryOf(build.group) === group);
+              if (!items.length) return null;
+              return (
+                <div className="services-group" key={group}>
+                  <div className="section-head">
+                    <div>
+                      <p className="eyebrow">Explore our capabilities</p>
+                      <h2 className="section-title">{group}</h2>
+                    </div>
+                  </div>
+                  <div className="cards-grid cards-grid--two services-cards-grid">
+                    {items.map((build, index) => renderCard(build, index))}
                   </div>
                 </div>
-                <div className="cards-grid cards-grid--two services-cards-grid">
-                  {items.map((build, index) => renderCard(build, index))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <section className="services-filtered-results" aria-live="polite" aria-label={active + ' services'}>
+          <div className="container">
+            <div className="cards-grid cards-grid--two services-cards-grid">
+              {visible.map((build, index) => renderCard(build, index))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section-tight">
         <div className="container">
