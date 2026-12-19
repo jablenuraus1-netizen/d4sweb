@@ -2481,7 +2481,7 @@ textarea {
 .services-neuro-hero p:not(.eyebrow),.services-neuro-final p:not(.eyebrow){max-width:650px;color:#c4d0df;font-size:1.08rem;line-height:1.7}
 .services-neuro-primary{display:inline-flex;gap:18px;align-items:center;margin-top:16px;padding:14px 21px;border-radius:999px;background:var(--sn-cyan);color:#06121b;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s}
 .services-neuro-primary:hover,.services-neuro-primary:focus-visible{transform:translateY(-2px);box-shadow:0 0 28px #42d9ee55}
-.services-neuro-filter{position:sticky;top:0;z-index:20;background:#07111eeb;backdrop-filter:blur(16px);border-block:1px solid #42d9ee25}
+.services-neuro-filter{position:sticky;top:var(--header-h);z-index:20;background:#07111eeb;backdrop-filter:blur(16px);border-block:1px solid #42d9ee25}
 .services-neuro-filter-inner{display:flex;gap:10px;overflow-x:auto;padding-top:12px;padding-bottom:12px;scrollbar-width:thin}
 .services-neuro-filter button{flex:0 0 auto;border:1px solid #8fa4b52e;background:#101e2d;color:#dbe7f3;border-radius:999px;padding:10px 16px;cursor:pointer}
 .services-neuro-filter button span{margin-left:10px;color:#9eb1c5;font-size:.8em}.services-neuro-filter button.is-active{border-color:var(--sn-cyan);background:#42d9ee19;color:#fff}
