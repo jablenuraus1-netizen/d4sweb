@@ -2633,3 +2633,32 @@ textarea {
     padding: 22px;
   }
 }
+
+
+/* Shared introduction rhythm for all interior pages. */
+.page-intro-copy {
+  max-width: 900px;
+  margin: 0 0 28px;
+}
+.page-intro-copy .page-title {
+  max-width: 900px;
+  margin-bottom: 14px;
+}
+.page-intro-copy .page-lead {
+  max-width: 700px;
+  margin: 0;
+}
+.page-intro-copy .services-page-cta {
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .page-intro-copy {
+    margin-bottom: 24px;
+  }
+  .page-intro-copy .page-title {
+    margin-bottom: 12px;
+  }
+  .page-intro-copy .services-page-cta {
+    margin-top: 20px;
+  }
+}
