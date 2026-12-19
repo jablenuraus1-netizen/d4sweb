@@ -49,7 +49,7 @@ export type FormSubmitResult =
 const DEFAULT_TIMEOUT_MS = 12_000;
 
 export const LOCAL_FALLBACK_LABEL =
-  'Saved locally (connect VITE_FORM_ENDPOINT to receive emails/sheets)';
+  'Saved locally — Google Sheets endpoint is not configured';
 
 export function sanitizeBookingTopic(value: string): string {
   const references: string[] = [];
@@ -79,16 +79,6 @@ export function formatBookingSubject(referenceId: string, topic: string): string
   return `D4S Consultation [${referenceId}] — ${topic}`;
 }
 
-function isValidHttpEndpoint(url: string): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
 function isAppsScriptWebApp(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -100,18 +90,17 @@ function isAppsScriptWebApp(url: string): boolean {
 }
 
 /**
- * Apps Script ContentService redirects its response to googleusercontent.
- * text/plain avoids a CORS preflight. no-cors permits the POST, but its opaque
- * response cannot prove server-side success; the Sheet must be checked.
+ * Apps Script ContentService redirects its response, so browsers receive an
+ * opaque response in no-cors mode. A POST being sent is not proof of a Sheet
+ * write; users are told to verify the reference ID in the Sheet.
  */
-async function postAppsScriptNoCors(
+async function postAppsScript(
   url: string,
   payload: BookingSubmissionPayload,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-): Promise<{ ok: true; status: number; verified: boolean } | { ok: false; reason: string }> {
+): Promise<{ ok: true } | { ok: false; reason: string }> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -120,69 +109,15 @@ async function postAppsScriptNoCors(
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-
-    if (res.type === 'opaque') return { ok: true, status: 0, verified: false };
-    if (res.ok) return { ok: true, status: res.status, verified: true };
-    return { ok: false, reason: `HTTP ${res.status} ${res.statusText || 'Error'}`.trim() };
+    if (res.type === 'opaque') return { ok: true };
+    if (res.ok) return { ok: true };
+    return { ok: false, reason: \`HTTP \${res.status} \${res.statusText || 'Error'}\`.trim() };
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
-      return { ok: false, reason: `Timed out after ${Math.round(timeoutMs / 1000)}s` };
+      return { ok: false, reason: \`Timed out after \${Math.round(timeoutMs / 1000)}s\` };
     }
     if (err instanceof TypeError) return { ok: false, reason: 'Network error reaching Google Apps Script' };
     return { ok: false, reason: err instanceof Error ? err.message : 'Unexpected submission error' };
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-async function postJsonWithTimeout(
-  url: string,
-  payload: BookingSubmissionPayload,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
-): Promise<{ ok: true; status: number } | { ok: false; reason: string }> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-
-    if (res.status >= 200 && res.status < 300) {
-      return { ok: true, status: res.status };
-    }
-
-    let detail = '';
-    try {
-      const text = (await res.text()).trim();
-      if (text) detail = text.slice(0, 140);
-    } catch {
-      // Ignore unreadable body
-    }
-
-    return {
-      ok: false,
-      reason: detail
-        ? `HTTP ${res.status} (${detail})`
-        : `HTTP ${res.status} ${res.statusText || 'Error'}`.trim(),
-    };
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return { ok: false, reason: `Timed out after ${Math.round(timeoutMs / 1000)}s` };
-    }
-    if (err instanceof TypeError) {
-      return { ok: false, reason: 'Network or CORS error reaching endpoint' };
-    }
-    return {
-      ok: false,
-      reason: err instanceof Error ? err.message : 'Unexpected submission error',
-    };
   } finally {
     window.clearTimeout(timer);
   }
@@ -204,10 +139,7 @@ export function getConfiguredEndpointSummary(): {
   primaryConfigured: boolean;
   backupConfigured: boolean;
 } {
-  return {
-    primaryConfigured: Boolean(FORM_ENDPOINT),
-    backupConfigured: Boolean(FORM_BACKUP_ENDPOINT),
-  };
+  return { primaryConfigured: Boolean(FORM_ENDPOINT), backupConfigured: false };
 }
 
 /**
@@ -226,86 +158,59 @@ export async function submitBookingForm(
     topic,
     subject: formatBookingSubject(payload.referenceId, topic),
   };
-  const endpoints: Array<{ label: 'primary' | 'backup'; url: string }> = [];
-  if (FORM_ENDPOINT) endpoints.push({ label: 'primary', url: FORM_ENDPOINT });
-  if (FORM_BACKUP_ENDPOINT && FORM_BACKUP_ENDPOINT !== FORM_ENDPOINT) {
-    endpoints.push({ label: 'backup', url: FORM_BACKUP_ENDPOINT });
-  }
 
-  // No endpoint configured -> explicit local browser fallback
-  if (endpoints.length === 0) {
+  if (!FORM_ENDPOINT) {
     const record: StoredSubmissionRecord = {
       ...normalizedPayload,
       deliveryMode: 'local',
       statusLabel: LOCAL_FALLBACK_LABEL,
-      note: 'No external form endpoint is configured yet, so your request was saved in this browser. Copy or download it below to share anytime.',
+      note: 'The Google Sheets endpoint is not configured. This request is saved only in this browser; copy or download it to share manually.',
     };
     saveRecordLocally(record);
     return { status: 'saved-local', record };
   }
 
-  const attempts: Array<{ label: string; reason: string }> = [];
-
-  for (const ep of endpoints) {
-    if (!isValidHttpEndpoint(ep.url)) {
-      attempts.push({
-        label: ep.label,
-        reason: `Configured ${ep.label} endpoint is not a valid http(s) URL`,
-      });
-      continue;
-    }
-
-    const result =
-      ep.label === 'backup' && isAppsScriptWebApp(ep.url)
-        ? await postAppsScriptNoCors(ep.url, normalizedPayload, timeoutMs)
-        : await postJsonWithTimeout(ep.url, normalizedPayload, timeoutMs);
-    if (result.ok) {
-      const record: StoredSubmissionRecord = {
-        ...normalizedPayload,
-        deliveryMode: 'endpoint',
-        deliveredVia: ep.label,
-        statusLabel:
-          result.status === 0
-            ? 'Backup submitted — receipt unverified'
-            : ep.label === 'primary'
-              ? 'Request sent'
-              : 'Request sent via backup endpoint',
-        note:
-          result.status === 0
-            ? 'The primary endpoint failed. The backup POST was sent to Google Apps Script, but the browser cannot read its redirected response, so delivery must be confirmed in the Google Sheet. A copy was saved in this browser.'
-            : ep.label === 'primary'
-              ? 'Your inquiry was delivered to the configured D4S form endpoint and a copy was saved in this browser.'
-              : 'The primary endpoint was unavailable, so your inquiry was delivered to the backup endpoint and saved in this browser.',
-      };
-      saveRecordLocally(record);
-      return {
-        status: 'delivered',
-        deliveredVia: ep.label,
-        httpStatus: result.status,
-        record,
-      };
-    }
-
-    attempts.push({ label: ep.label, reason: result.reason });
+  if (!isAppsScriptWebApp(FORM_ENDPOINT)) {
+    const reason = 'Configured endpoint is not a Google Apps Script /exec URL';
+    const draft: StoredSubmissionRecord = {
+      ...normalizedPayload,
+      deliveryMode: 'local',
+      statusLabel: 'Delivery failed — draft saved locally',
+      note: reason,
+    };
+    saveRecordLocally(draft);
+    return {
+      status: 'failed',
+      error: \`We could not send your request: \${reason}. Please retry or copy/download your draft.\`,
+      attempts: [{ label: 'primary', reason }],
+      draft,
+    };
   }
 
-  // All configured endpoints failed — surface explicit error, never fake success
+  const result = await postAppsScript(FORM_ENDPOINT, normalizedPayload, timeoutMs);
+  if (result.ok) {
+    const record: StoredSubmissionRecord = {
+      ...normalizedPayload,
+      deliveryMode: 'endpoint',
+      deliveredVia: 'primary',
+      statusLabel: 'Submitted — check Google Sheets for confirmation',
+      note: 'The request was sent to Google Apps Script. The browser cannot verify the redirected response, so delivery is confirmed only when the reference ID appears in the D4S booking spreadsheet. A copy was also saved in this browser.',
+    };
+    saveRecordLocally(record);
+    return { status: 'delivered', deliveredVia: 'primary', httpStatus: 0, record };
+  }
+
   const draft: StoredSubmissionRecord = {
     ...normalizedPayload,
     deliveryMode: 'local',
     statusLabel: 'Delivery failed — draft saved locally',
-    note: attempts.map((a) => `${a.label}: ${a.reason}`).join(' · '),
+    note: result.reason,
   };
   saveRecordLocally(draft);
-
-  const errorDetail = attempts
-    .map((a) => `${a.label === 'primary' ? 'Primary' : 'Backup'} endpoint (${a.reason})`)
-    .join('; ');
-
   return {
     status: 'failed',
-    error: `We could not deliver your request: ${errorDetail}. Please retry or copy/download your draft below.`,
-    attempts,
+    error: \`We could not send your request: \${result.reason}. Please retry or copy/download your draft below.\`,
+    attempts: [{ label: 'primary', reason: result.reason }],
     draft,
   };
 }
