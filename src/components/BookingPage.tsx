@@ -302,7 +302,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
     try {
       const result = await submitBookingForm(payload);
 
-      if (result.status === 'delivered' || result.status === 'saved-local') {
+      if (result.status === 'attempted' || result.status === 'saved-local') {
         setSubmitted(result.record);
         scrollPanelIntoView();
       } else {
@@ -364,7 +364,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
               {submitted.deliveryMode === 'endpoint' ? 'Submission Attempted' : LOCAL_FALLBACK_LABEL}
             </p>
             <h2 className="section-title" style={{ marginBottom: 6 }}>
-              We have your consultation brief
+              {submitted.deliveryMode === 'endpoint' ? 'Submission attempt recorded' : 'Draft saved in this browser'}
             </h2>
             <p className="section-subtitle" style={{ marginBottom: 14 }}>
               {submitted.note ||
