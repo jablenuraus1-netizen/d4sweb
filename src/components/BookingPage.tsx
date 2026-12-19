@@ -138,12 +138,14 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
   });
 
   useEffect(() => {
-    if (cleanInitialTopic) {
-      setForm((prev) => ({ ...prev, topic: cleanInitialTopic }));
-      setSubmitted(null);
-      setSubmitError('');
-      setFailedDraft(null);
-    }
+    // A removed, empty, or malformed URL prefill must clear the previous topic.
+    setForm((prev) => ({
+      ...prev,
+      topic: cleanInitialTopic || BUILDS[0].name,
+    }));
+    setSubmitted(null);
+    setSubmitError('');
+    setFailedDraft(null);
   }, [cleanInitialTopic]);
 
   const topicOptions = Array.from(
