@@ -609,14 +609,16 @@ function WorkView() {
   return (
     <section className="page-hero" style={{ paddingBottom: 72 }}>
       <div className="container">
-        <p className="eyebrow">
-          <NeuroIcon variant="synapse" size={15} />
-          Outcomes
-        </p>
-        <h1 className="page-title">Example solutions &amp; outcomes</h1>
-        <p className="page-lead" style={{ marginBottom: 28 }}>
-          Real-world patterns showing how D4S Platform turns manual friction into calm, dependable workflows.
-        </p>
+        <div className="page-intro-copy">
+          <p className="eyebrow">
+            <NeuroIcon variant="synapse" size={15} />
+            Outcomes
+          </p>
+          <h1 className="page-title">Example solutions &amp; outcomes</h1>
+          <p className="page-lead">
+            Real-world patterns showing how D4S Platform turns manual friction into calm, dependable workflows.
+          </p>
+        </div>
 
         <div className="controls-bar">
           <div className="filter-row" role="group" aria-label="Filter outcomes by category">
@@ -731,14 +733,16 @@ function ProcessView() {
   return (
     <section className="page-hero process-page" style={{ paddingBottom: 72 }}>
       <div className="container">
-        <p className="eyebrow">
-          <NeuroIcon variant="axon" size={15} />
-          How We Work
-        </p>
-        <h1 className="page-title">A calm, structured delivery process</h1>
-        <p className="page-lead" style={{ marginBottom: 24 }}>
-          Four clear stages from initial discovery call to production handover—so you always know what is being built and what happens next.
-        </p>
+        <div className="page-intro-copy">
+          <p className="eyebrow">
+            <NeuroIcon variant="axon" size={15} />
+            How We Work
+          </p>
+          <h1 className="page-title">A calm, structured delivery process</h1>
+          <p className="page-lead">
+            Four clear stages from initial discovery call to production handover—so you always know what is being built and what happens next.
+          </p>
+        </div>
 
         <div className="axon-track-wrap">
           <MyelinAxonProcess steps={PROCESS_STEPS.length} autoFire intensity={1} />
@@ -786,6 +790,14 @@ function AboutView() {
   return (
     <section className="page-hero" style={{ paddingBottom: 72 }}>
       <div className="container">
+        <div className="page-intro-copy">
+          <p className="eyebrow">
+            <NeuroIcon variant="cluster" size={15} />
+            About D4S Platform
+          </p>
+          <h1 className="page-title">Design For Solution</h1>
+          <p className="page-lead">{FOUNDER.expertiseLine}</p>
+        </div>
         <div className="about-grid" style={{ marginBottom: 48 }}>
           <div className="founder-visual-wrap">
             <div className="founder-orbit" aria-label="Founder emblem centered in orbit">
@@ -800,15 +812,7 @@ function AboutView() {
           </div>
 
           <div>
-            <p className="eyebrow">
-              <NeuroIcon variant="cluster" size={15} />
-              About D4S Platform
-            </p>
-            <h1 className="page-title">Design For Solution</h1>
-            <p style={{ fontSize: '1.12rem', color: 'var(--teal-bright)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.55 }}>
-              {FOUNDER.expertiseLine}
-            </p>
-            <p style={{ color: 'var(--text-secondary)', margin: '0 0 22px', maxWidth: '62ch' }}>
+            <p className="page-lead" style={{ marginBottom: 22, maxWidth: '62ch' }}>
               {FOUNDER.bio}
             </p>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', margin: '0 0 26px' }}>

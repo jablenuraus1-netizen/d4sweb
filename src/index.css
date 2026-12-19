@@ -2492,10 +2492,8 @@ textarea {
   margin-top: 24px;
   text-decoration: none;
 }
-.services-controls-wrap {
-  padding-top: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-glass);
+.services-controls {
+  margin-top: 28px;
 }
 .services-cards-grid {
   align-items: stretch;
@@ -2577,18 +2575,13 @@ textarea {
 @media (max-width: 760px) {
   .services-page-hero {
     padding-top: 36px;
-    padding-bottom: 28px;
+    padding-bottom: 32px !important;
   }
-  .services-controls-wrap {
-    padding-top: 8px;
-    overflow: hidden;
+  .services-controls {
+    margin-top: 22px;
+    overflow: visible;
   }
-  .services-controls-wrap .filter-row {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding: 2px 0 8px;
-  }
-  .services-controls-wrap .filter-btn {
+  .services-controls .filter-btn {
     flex: 0 0 auto;
   }
   .services-process-grid,
@@ -2633,5 +2626,79 @@ textarea {
 
   .process-page .process-card {
     padding: 22px;
+  }
+}
+
+
+/* Shared introduction rhythm for all interior pages. */
+.page-intro-copy {
+  max-width: 900px;
+  margin: 0 0 28px;
+}
+.page-intro-copy .page-title {
+  max-width: 900px;
+  margin-bottom: 14px;
+}
+.page-intro-copy .page-lead {
+  max-width: 700px;
+  margin: 0;
+}
+.page-intro-copy .services-page-cta {
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .page-intro-copy {
+    margin-bottom: 24px;
+  }
+  .page-intro-copy .page-title {
+    margin-bottom: 12px;
+  }
+  .page-intro-copy .services-page-cta {
+    margin-top: 20px;
+  }
+}
+
+
+/* Mobile filter rails: keep every category pill fully visible and scrollable on every page. */
+@media (max-width: 760px) {
+  .controls-bar {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .controls-bar .filter-row {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 4px 16px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .controls-bar .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .controls-bar .filter-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .services-controls {
+    overflow: visible;
+  }
+
+  .services-page-hero {
+    padding-bottom: 32px !important;
   }
 }
