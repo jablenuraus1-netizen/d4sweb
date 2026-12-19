@@ -48,14 +48,17 @@ After pushing, open repository Settings, then Pages, and set Source to GitHub Ac
 
 ## Booking form endpoint
 
-Copy `.env.example` to `.env` and set your endpoint:
+The booking form submits to the Google Apps Script web app configured at build time.
+
+For local development, create a local `.env` file (never commit it) and set:
 
 ```bash
-VITE_FORM_ENDPOINT=https://formspree.io/f/YOUR_ID
+VITE_APPS_SCRIPT_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec
 ```
 
-On GitHub, add the same name under Settings, Secrets and variables, Actions, Variables.
-Without an endpoint, requests save in the visitor browser and can be copied or downloaded.
+For GitHub Pages, add `VITE_APPS_SCRIPT_URL` under Settings → Secrets and variables → Actions → Variables. The URL is a public endpoint, not a credential. Do not put private keys, tokens, passwords, or service-account credentials in any `VITE_*` variable: Vite embeds those values in the public browser bundle.
+
+If the endpoint is absent, booking requests are stored only in the visitor's browser and can be copied or downloaded. A local save is not a server-side booking confirmation.
 
 ## Google AI Studio
 
