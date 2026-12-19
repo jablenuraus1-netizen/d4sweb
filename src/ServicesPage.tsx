@@ -68,7 +68,7 @@ export function ServicesPage() {
   );
 
   return (
-    <div className="services-redesign">
+    <div className={`services-redesign${active === "All" ? "" : " is-filtered"}`}>
       <section className="page-hero services-page-hero">
         <div className="container">
           <div className="page-intro-copy">
