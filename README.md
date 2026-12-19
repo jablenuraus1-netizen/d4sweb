@@ -19,32 +19,26 @@ No black ticker ribbon. No tag boxes. No floating buttons. Animated neural backg
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Build for production:
+## Verify a change
 
 ```bash
+npm test
+npm run typecheck
 npm run build
-npm run preview
+npm audit --audit-level=high
 ```
 
-## GitHub ready
+Use Node.js 20 or newer and npm. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow.
 
-This repository is ready to push as-is. `package.json` is in the root.
+## Deployment
 
-```bash
-git init
-git add .
-git commit -m "D4S Platform website"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/d4s-platform.git
-git push -u origin main
-```
+GitHub Pages deployment is configured in `.github/workflows/deploy-pages.yml`. The workflow builds and tests pull requests but does not deploy pull-request code. Deployment is performed from the configured default-branch workflow.
 
-GitHub Pages deployment is included in `.github/workflows/deploy-pages.yml`.
-After pushing, open repository Settings, then Pages, and set Source to GitHub Actions.
+Do not push experimental work directly to `main`. Use a separate branch and pull request, inspect the complete diff, wait for required checks, and preview the booking flow before merging. Never bypass branch protection or force-push shared branches.
 
 ## Booking form endpoint
 
@@ -56,29 +50,31 @@ For local development, create a local `.env` file (never commit it) and set:
 VITE_APPS_SCRIPT_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec
 ```
 
-For GitHub Pages, add `VITE_APPS_SCRIPT_URL` under Settings → Secrets and variables → Actions → Variables. The URL is a public endpoint, not a credential. Do not put private keys, tokens, passwords, or service-account credentials in any `VITE_*` variable: Vite embeds those values in the public browser bundle.
+For GitHub Pages, configure `VITE_APPS_SCRIPT_URL` under Settings → Secrets and variables → Actions → Variables. The URL is a public endpoint, not a credential. Do not put private keys, tokens, passwords, or service-account credentials in any `VITE_*` variable: Vite embeds those values in the public browser bundle.
 
-If the endpoint is absent, booking requests are stored only in the visitor's browser and can be copied or downloaded. A local save is not a server-side booking confirmation.
+If the endpoint is absent, booking requests are stored only in the visitor's browser and can be copied or downloaded. A local save is not a server-side booking confirmation. When the configured Apps Script endpoint is called with `mode: 'no-cors'`, the browser cannot inspect the response; the UI must not imply that the spreadsheet definitely accepted the booking.
+
+The Apps Script receiver is external to this repository. Its deployment status and production settings must be checked separately. See [docs/BOOKING_ENDPOINT_OPERATIONS.md](docs/BOOKING_ENDPOINT_OPERATIONS.md) and [docs/REPOSITORY_SECURITY.md](docs/REPOSITORY_SECURITY.md).
 
 ## Google AI Studio
 
-Import this GitHub repository in Build mode with Add files, then Import from GitHub.
-Or paste the prompt from `AI_STUDIO_PROMPT.md`.
+AI Studio may be used to propose code changes, but treat its output like any other untrusted contribution:
+1. Work on a new review branch, never directly on `main`.
+2. Do not grant it permission to change repository settings, branch protection, Actions secrets, or deployment configuration unless that exact change is intended.
+3. Never paste credentials or commit `.env` files.
+4. Review the full diff, especially workflow files, package scripts, dependencies, form handling, and generated configuration.
+5. Run the verification commands above and use a pull request before merging.
 
 ## Edit content
 
-All builds, outcomes, scenarios, process and stats live in `src/data.ts`.
-Layout and animation: `src/index.css`. Pages and form: `src/App.tsx`.
-Background: `src/components/NeuralBackground.tsx`.
+All builds, outcomes, scenarios, process and stats live in `src/data.ts`. Layout and animation: `src/index.css`. Pages and form: `src/App.tsx`. Background: `src/components/NeuralBackground.tsx`.
 
-
-Update: every product/build card has its own little animated emblem (orbiting node, pulse ring, product-specific motion). Footer rebuilt as a light centered minimal footer.
-
-Final UI fix: equal-height cards with Open link pinned to the bottom, true-circle hero orbit, two-column live panel, calmer type scale, search clear button and group counts, aligned detail/process/about/booking spacing, mobile bottom padding removed.
-
-## Final debug pass
+## Routing
 
 Canonical routes: `#/`, `#/services`, `#/services/:id`, `#/work`, `#/work/:slug`, `#/process`, `#/about`, `#/book`.
+
 Aliases also work: `#/builds`, `#/products`, `#/outcomes`, including older detail ids such as `#/builds/ai-workflow-automation` and `#/outcomes/vat-firm-automation`.
+
 Booking prefill link example: `#/book?topic=LandFlow%20AI`.
-See `DEBUG_REPORT.md` for the full check list.
+
+See `DEBUG_REPORT.md` for the UI and route check list.

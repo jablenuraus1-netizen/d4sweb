@@ -19,6 +19,10 @@ export type FormSubmitResult =
 const DEFAULT_TIMEOUT_MS = 12_000;
 export const LOCAL_FALLBACK_LABEL = 'Saved locally — Google Sheets endpoint is not configured';
 
+// Invalidated when the visitor leaves the booking route, preventing an in-flight
+// request from writing personal booking data back into sessionStorage afterward.
+let submissionGeneration = 0;
+
 function isAppsScriptWebApp(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -42,6 +46,11 @@ async function postAppsScript(url: string, payload: BookingSubmissionPayload, ti
     return { ok: false, reason: error instanceof Error ? error.message : 'Unexpected submission error' };
   } finally { window.clearTimeout(timer); }
 }
+export function clearStoredRecord(): void {
+  submissionGeneration += 1;
+  try { window.sessionStorage.removeItem(SITE.storageKey); } catch { /* Storage may be unavailable. */ }
+}
+
 export function saveRecordLocally(record: StoredSubmissionRecord): boolean {
   try {
     // Keep only the latest draft for this tab session; avoid indefinite PII retention.
@@ -53,6 +62,7 @@ export function getConfiguredEndpointSummary(): { primaryConfigured: boolean; ba
   return { primaryConfigured: Boolean(FORM_ENDPOINT), backupConfigured: false };
 }
 export async function submitBookingForm(payload: BookingSubmissionPayload, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FormSubmitResult> {
+  const generationAtStart = submissionGeneration;
   const topic = sanitizeBookingTopic(payload.topic);
   const normalizedPayload: BookingSubmissionPayload = { ...payload, topic, subject: formatBookingSubject(payload.referenceId, topic) };
   if (!FORM_ENDPOINT) {
@@ -72,6 +82,13 @@ export async function submitBookingForm(payload: BookingSubmissionPayload, timeo
     return { status: 'failed', error: 'We could not send your request: ' + reason + '. Please retry or copy/download your draft.', attempts: [{ label: 'primary', reason }], draft };
   }
   const result = await postAppsScript(FORM_ENDPOINT, normalizedPayload, timeoutMs);
+  // Navigation may have cleared the draft while fetch was pending. Do not
+  // persist the payload again after the user has left the booking flow.
+  if (generationAtStart !== submissionGeneration) {
+    const cancelledDraft: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'local',
+      statusLabel: 'Submission finished after leaving the booking page — not retained in this browser' };
+    return { status: 'failed', error: 'The booking page was left before submission finished. No local copy was retained.', attempts: [], draft: cancelledDraft };
+  }
   if (result.ok) {
     const record: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'endpoint',
       statusLabel: 'Submission attempted — Google Sheets receipt not verified',

@@ -7,6 +7,7 @@ import {
 } from '../config';
 import { BUILDS } from '../data';
 import {
+  clearStoredRecord,
   copySummaryText,
   downloadSummaryJson,
   downloadSummaryTxt,
@@ -330,6 +331,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
   };
 
   const resetForm = () => {
+    clearStoredRecord();
     setSubmitted(null);
     setFailedDraft(null);
     setStep(1);
@@ -419,7 +421,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
               <button type="button" className="btn-secondary" onClick={resetForm}>
                 Book another
               </button>
-              <button type="button" className="btn-secondary" onClick={() => onNavigate('#/')}>
+              <button type="button" className="btn-secondary" onClick={() => { clearStoredRecord(); onNavigate('#/'); }}>
                 Back home
               </button>
             </div>

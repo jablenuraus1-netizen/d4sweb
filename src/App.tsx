@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildGroup } from './data';
 import {
   BUILD_GROUPS,
@@ -12,7 +12,7 @@ import {
   resolveOutcome,
 } from './data';
 import { SITE } from './config';
-import { sanitizeBookingTopic } from './lib/formSubmit';
+import { clearStoredRecord, sanitizeBookingTopic } from './lib/formSubmit';
 import { D4SMark } from './components/D4SMark';
 import { HeroVisual } from './components/HeroVisual';
 import { DhakaClock } from './components/DhakaClock';
@@ -155,6 +155,15 @@ export function App() {
   }, [hash]);
 
   const route = useMemo(() => parseHashRoute(hash), [hash]);
+  const previousPageRef = useRef(route.page);
+
+  useEffect(() => {
+    if (previousPageRef.current === 'book' && route.page !== 'book') {
+      clearStoredRecord();
+    }
+    previousPageRef.current = route.page;
+  }, [route.page]);
+
   const routeKey = `${route.page}-${route.page === 'service-detail' ? route.id : route.page === 'work-detail' ? route.slug : ''}`;
 
   return (

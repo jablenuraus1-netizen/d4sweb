@@ -1,6 +1,6 @@
 # Repository security and workflow configuration
 
-Audit snapshot: 2026-12-19  
+Audit snapshot: 2026-12-19 (documentation refresh)  
 Repository: `jablenuraus1-netizen/d4sweb`  
 Default branch: `main`
 
@@ -103,6 +103,18 @@ Comparison with `main` showed:
 - `fix/booking-topic-reset`: one commit ahead; 26 behind. This branch contains unmerged work and must not be deleted without reviewing or preserving that commit.
 
 The available GitHub integration is read-only for branch deletion. These branches therefore remain until a repository administrator removes the fully merged branch and reviews the unique commit on the other branch.
+
+## Current pull-request and CI snapshot
+
+- Pull request [#8 — Security hardening: booking draft cleanup and endpoint guidance](https://github.com/jablenuraus1-netizen/d4sweb/pull/8) is open and remains a draft on `security/hardening-review`; it has not been merged into `main`.
+- The PR head observed during this review was `3445c3a52559de7da20fd955d6a699699411a02f`; its base was `main` at `109780a0172deeae10b6d62aad69ff5eea94b8b0`.
+- PR CI reported successful build, tests, typecheck, dependency audit, and CodeQL analysis. The Pages deployment job was skipped for the pull request, as expected.
+- The last observed `main` workflow run completed build and deployment successfully. This does not mean the PR has been deployed.
+- Documentation changes in this branch describe the proposed Apps Script v1.2.0 receiver as **not verified deployed**. The live Apps Script version and spreadsheet access settings remain external and unverified.
+
+## Branch hygiene snapshot (historical)
+
+The branch names and SHAs in the earlier snapshot above are historical observations, not a verified current branch inventory. Re-query the branches endpoint before deleting or archiving any branch. In particular, never delete a branch containing unique commits without comparing it with `main` and preserving needed work.
 
 ## Audit maintenance
 
