@@ -10,8 +10,10 @@ import {
   copySummaryText,
   downloadSummaryJson,
   downloadSummaryTxt,
+  formatBookingSubject,
   formatBookingSummaryText,
   LOCAL_FALLBACK_LABEL,
+  sanitizeBookingTopic,
   submitBookingForm,
 } from '../lib/formSubmit';
 import type {
@@ -108,6 +110,7 @@ function focusFieldByKey(key: keyof BookingFormState) {
 
 export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPageProps) {
   const dhakaToday = getDhakaTodayISO();
+  const cleanInitialTopic = sanitizeBookingTopic(initialTopic);
   const inFlightRef = useRef<boolean>(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -120,7 +123,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
   const [copied, setCopied] = useState<boolean>(false);
 
   const [form, setForm] = useState<BookingFormState>({
-    topic: initialTopic || BUILDS[0].name,
+    topic: cleanInitialTopic || BUILDS[0].name,
     goal: 'Automate manual work',
     timeline: TIMELINES[1],
     date: dhakaToday,
@@ -135,17 +138,17 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
   });
 
   useEffect(() => {
-    if (initialTopic) {
-      setForm((prev) => ({ ...prev, topic: initialTopic }));
+    if (cleanInitialTopic) {
+      setForm((prev) => ({ ...prev, topic: cleanInitialTopic }));
       setSubmitted(null);
       setSubmitError('');
       setFailedDraft(null);
     }
-  }, [initialTopic]);
+  }, [cleanInitialTopic]);
 
   const topicOptions = Array.from(
     new Set([
-      ...(initialTopic ? [initialTopic] : []),
+      ...(cleanInitialTopic ? [cleanInitialTopic] : []),
       ...BUILDS.map((b) => b.name),
       'General Consultation',
     ]),
@@ -272,10 +275,10 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
 
     const now = new Date();
     const referenceId = generateReferenceId();
-    const topicClean = form.topic.trim();
+    const topicClean = sanitizeBookingTopic(form.topic);
     const payload: BookingSubmissionPayload = {
       referenceId,
-      subject: `D4S Consultation [${referenceId}] — ${topicClean}`,
+      subject: formatBookingSubject(referenceId, topicClean),
       topic: topicClean,
       goal: form.goal.trim(),
       timeline: form.timeline,

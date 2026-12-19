@@ -12,6 +12,7 @@ import {
   resolveOutcome,
 } from './data';
 import { SITE } from './config';
+import { sanitizeBookingTopic } from './lib/formSubmit';
 import { D4SMark } from './components/D4SMark';
 import { HeroVisual } from './components/HeroVisual';
 import { DhakaClock } from './components/DhakaClock';
@@ -55,12 +56,12 @@ function parseHashRoute(rawHash: string): ParsedRoute {
   const readParam = (...keys: string[]): string => {
     for (const k of keys) {
       const fromHash = hashParams.get(k);
-      if (fromHash && fromHash.trim()) return fromHash.trim();
+      if (fromHash && fromHash.trim()) return sanitizeBookingTopic(fromHash);
     }
     if (searchParams) {
       for (const k of keys) {
         const fromSearch = searchParams.get(k);
-        if (fromSearch && fromSearch.trim()) return fromSearch.trim();
+        if (fromSearch && fromSearch.trim()) return sanitizeBookingTopic(fromSearch);
       }
     }
     return '';
