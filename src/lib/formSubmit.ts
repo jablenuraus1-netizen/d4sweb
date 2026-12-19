@@ -51,6 +51,20 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 export const LOCAL_FALLBACK_LABEL =
   'Saved locally (connect VITE_FORM_ENDPOINT to receive emails/sheets)';
 
+export function sanitizeBookingTopic(value: string): string {
+  return value
+    .replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/\]\([\s\S]*$/, '')
+    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '')
+    .replace(/[\[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function formatBookingSubject(referenceId: string, topic: string): string {
+  return `D4S Consultation [${referenceId}] — ${topic}`;
+}
+
 function isValidHttpEndpoint(url: string): boolean {
   if (!url) return false;
   try {
@@ -146,6 +160,12 @@ export async function submitBookingForm(
   payload: BookingSubmissionPayload,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<FormSubmitResult> {
+  const topic = sanitizeBookingTopic(payload.topic);
+  const normalizedPayload: BookingSubmissionPayload = {
+    ...payload,
+    topic,
+    subject: formatBookingSubject(payload.referenceId, topic),
+  };
   const endpoints: Array<{ label: 'primary' | 'backup'; url: string }> = [];
   if (FORM_ENDPOINT) endpoints.push({ label: 'primary', url: FORM_ENDPOINT });
   if (FORM_BACKUP_ENDPOINT && FORM_BACKUP_ENDPOINT !== FORM_ENDPOINT) {
@@ -155,7 +175,7 @@ export async function submitBookingForm(
   // No endpoint configured -> explicit local browser fallback
   if (endpoints.length === 0) {
     const record: StoredSubmissionRecord = {
-      ...payload,
+      ...normalizedPayload,
       deliveryMode: 'local',
       statusLabel: LOCAL_FALLBACK_LABEL,
       note: 'No external form endpoint is configured yet, so your request was saved in this browser. Copy or download it below to share anytime.',
@@ -175,10 +195,10 @@ export async function submitBookingForm(
       continue;
     }
 
-    const result = await postJsonWithTimeout(ep.url, payload, timeoutMs);
+    const result = await postJsonWithTimeout(ep.url, normalizedPayload, timeoutMs);
     if (result.ok) {
       const record: StoredSubmissionRecord = {
-        ...payload,
+        ...normalizedPayload,
         deliveryMode: 'endpoint',
         deliveredVia: ep.label,
         statusLabel:
@@ -204,7 +224,7 @@ export async function submitBookingForm(
 
   // All configured endpoints failed — surface explicit error, never fake success
   const draft: StoredSubmissionRecord = {
-    ...payload,
+    ...normalizedPayload,
     deliveryMode: 'local',
     statusLabel: 'Delivery failed — draft saved locally',
     note: attempts.map((a) => `${a.label}: ${a.reason}`).join(' · '),
@@ -224,11 +244,12 @@ export async function submitBookingForm(
 }
 
 export function formatBookingSummaryText(rec: StoredSubmissionRecord): string {
+  const topic = sanitizeBookingTopic(rec.topic);
   return [
-    rec.subject,
+    formatBookingSubject(rec.referenceId, topic),
     `Status: ${rec.statusLabel}`,
     `Reference ID: ${rec.referenceId}`,
-    `Topic: ${rec.topic}`,
+    `Topic: ${topic}`,
     `Goal: ${rec.goal}`,
     `Timeline: ${rec.timeline}`,
     `Preferred Date (Dhaka): ${rec.preferredDateDhaka}`,
