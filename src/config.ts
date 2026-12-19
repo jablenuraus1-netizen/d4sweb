@@ -1,6 +1,5 @@
-export const FORM_ENDPOINT = (import.meta.env.VITE_FORM_ENDPOINT ?? '').trim();
-export const FORM_BACKUP_ENDPOINT = (import.meta.env.VITE_FORM_BACKUP_ENDPOINT ?? '').trim();
-export const HAS_FORM_ENDPOINT = Boolean(FORM_ENDPOINT || FORM_BACKUP_ENDPOINT);
+export const FORM_ENDPOINT = (import.meta.env.VITE_APPS_SCRIPT_URL ?? '').trim();
+export const HAS_FORM_ENDPOINT = Boolean(FORM_ENDPOINT);
 
 export const SITE = {
   brand: 'D4S Platform',
