@@ -2,24 +2,203 @@ import { useEffect, useMemo, useState } from 'react';
 import { BUILDS } from './data';
 import { BuildEmblem } from './components/BuildEmblem';
 import { NeuroIcon } from './components/neurons';
-type Category='All'|'Automation'|'Software'|'Web Apps';
-const categories:Category[]=['All','Automation','Software','Web Apps'];
-const categoryOf=(g:string):Exclude<Category,'All'>=>g==='Services'?'Automation':g==='Web Apps'?'Web Apps':'Software';
-const bookingHref=(name:string)=>'#/book?topic='+encodeURIComponent(name);
-export function ServicesPage(){
- const [active,setActive]=useState<Category>('All');
- const featured=BUILDS.filter(b=>b.featured), remaining=BUILDS.filter(b=>!b.featured);
- const featuredVisible=active==='All'?featured:featured.filter(b=>categoryOf(b.group)===active);
- const counts=useMemo(()=>({All:BUILDS.length,Automation:BUILDS.filter(b=>categoryOf(b.group)==='Automation').length,Software:BUILDS.filter(b=>categoryOf(b.group)==='Software').length,'Web Apps':BUILDS.filter(b=>categoryOf(b.group)==='Web Apps').length}),[]);
- const visible=active==='All'?remaining:remaining.filter(b=>categoryOf(b.group)===active);
- const groups:Exclude<Category,'All'>[]=active==='All'?['Automation','Software','Web Apps']:[active];
- useEffect(()=>{document.title='Services | D4S Platform — Automation, Software & Web Apps';let m=document.querySelector('meta[name="description"]');if(!m){m=document.createElement('meta');m.setAttribute('name','description');document.head.appendChild(m)}m.setAttribute('content','Explore D4S workflow automation, tailored business software and web applications.');return()=>{document.title='D4S Platform | AI Automation, Web & SaaS Development in Dhaka'}},[]);
- const card=(b:typeof BUILDS[number],i:number,featuredCard=false)=><article className={'service-neuro-card'+(featuredCard?' is-featured':'')} key={b.id}><div className="service-neuro-card-top"><BuildEmblem variant={b.emblem} delayIndex={i}/><span className="service-neuro-category">{categoryOf(b.group)}</span></div><h3>{b.name}</h3><p className="service-neuro-description">{b.shortDescription}</p><p className="service-neuro-best"><strong>Best for:</strong> {b.bestFor}</p><ul>{b.whatYouGet.slice(0,3).map(x=><li key={x}>{x}</li>)}</ul><a className="service-neuro-link" href={bookingHref(b.name)}>Start with this <span aria-hidden="true">↗</span></a></article>;
- return <div className="services-redesign"><section className="services-neuro-hero"><div className="container"><p className="eyebrow"><NeuroIcon variant="cluster" size={15}/> Services</p><h1>Systems that keep working after you log off</h1><p>Practical automation, focused business software, and web applications built around the way your team works.</p><a className="services-neuro-primary" href="#/book">Discuss your project <span aria-hidden="true">→</span></a></div></section>
- <nav className="services-neuro-filter" aria-label="Filter services by category"><div className="container services-neuro-filter-inner" role="group">{categories.map(c=><button key={c} type="button" aria-pressed={active===c} className={active===c?'is-active':''} onClick={()=>setActive(c)}>{c}<span>{counts[c]}</span></button>)}</div></nav>
- {featuredVisible.length>0&&<section className="container services-neuro-section" aria-labelledby="featured-services"><p className="eyebrow">Selected capabilities</p><h2 id="featured-services">Featured services</h2><div className="services-neuro-grid services-neuro-featured">{featuredVisible.map((b,i)=>card(b,i,true))}</div></section>}
- <section className="container services-neuro-section" aria-live="polite">{groups.map(g=>{const items=visible.filter(b=>categoryOf(b.group)===g);return items.length?<div className="services-neuro-group" key={g}><h2>{active==='All'?g:'Explore '+g}</h2><div className="services-neuro-grid">{items.map((b,i)=>card(b,i))}</div></div>:null})}</section>
- <section className="container services-neuro-section services-neuro-process"><p className="eyebrow">A clear path forward</p><h2>From first conversation to handover</h2><div className="services-neuro-line" aria-hidden="true"><i/><i/><i/></div><ol>{['Discover','Design','Build','Automate and hand over'].map((s,i)=><li key={s}><span>0{i+1}</span><h3>{s}</h3><p>{['Understand the workflow and the problem to solve.','Shape the approach, scope, and practical details.','Develop and check the agreed system.','Walk through the system and hand over documentation.'][i]}</p></li>)}</ol></section>
- <section className="container services-neuro-section"><p className="eyebrow">A useful handover</p><h2>What you receive</h2><ul className="services-neuro-receive">{['Working system','Clear documentation','Handover walkthrough','Support terms agreed before work starts'].map(x=><li key={x}><span aria-hidden="true">✓</span>{x}</li>)}</ul></section>
- <section className="services-neuro-final"><div className="container"><p className="eyebrow">Next step</p><h2>Let’s make the work flow better.</h2><p>Tell us what you need to improve or build, and we’ll discuss a practical next step.</p><a className="services-neuro-primary" href="#/book">Contact D4S <span aria-hidden="true">→</span></a></div></section></div>
+
+type Category = 'All' | 'Automation' | 'Software' | 'Web Apps';
+const categories: Category[] = ['All', 'Automation', 'Software', 'Web Apps'];
+const categoryOf = (group: string): Exclude<Category, 'All'> =>
+  group === 'Services' ? 'Automation' : group === 'Web Apps' ? 'Web Apps' : 'Software';
+const bookingHref = (name: string) => '#/book?topic=' + encodeURIComponent(name);
+
+export function ServicesPage() {
+  const [active, setActive] = useState<Category>('All');
+  const featured = BUILDS.filter((build) => build.featured);
+  const remaining = BUILDS.filter((build) => !build.featured);
+
+  const counts = useMemo(() => ({
+    All: BUILDS.length,
+    Automation: BUILDS.filter((build) => categoryOf(build.group) === 'Automation').length,
+    Software: BUILDS.filter((build) => categoryOf(build.group) === 'Software').length,
+    'Web Apps': BUILDS.filter((build) => categoryOf(build.group) === 'Web Apps').length,
+  }), []);
+
+  const featuredVisible = active === 'All'
+    ? featured
+    : featured.filter((build) => categoryOf(build.group) === active);
+  const visible = active === 'All'
+    ? remaining
+    : remaining.filter((build) => categoryOf(build.group) === active);
+  const groups: Exclude<Category, 'All'>[] = active === 'All'
+    ? ['Automation', 'Software', 'Web Apps']
+    : [active];
+
+  useEffect(() => {
+    document.title = 'Services | D4S Platform — Automation, Software & Web Apps';
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'description');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'Explore D4S workflow automation, tailored business software and web applications.');
+    return () => {
+      document.title = 'D4S Platform | AI Automation, Web & SaaS Development in Dhaka';
+    };
+  }, []);
+
+  const renderCard = (build: typeof BUILDS[number], index: number) => (
+    <article className="build-card services-build-card" key={build.id}>
+      <div className="build-card-top">
+        <BuildEmblem variant={build.emblem} delayIndex={index} />
+        <span className="build-group-label">{categoryOf(build.group)}</span>
+      </div>
+      <h3 className="build-card-title">{build.name}</h3>
+      <p className="build-card-desc">{build.shortDescription}</p>
+      <p className="services-best-for"><strong>Best for:</strong> {build.bestFor}</p>
+      <ul className="check-list services-includes">
+        {build.whatYouGet.slice(0, 3).map((item) => <li key={item}>{item}</li>)}
+      </ul>
+      <div className="build-card-footer">
+        <span className="build-card-meta">{build.timeline}</span>
+        <a className="card-open-link" href={bookingHref(build.name)}>
+          Discuss this build <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </article>
+  );
+
+  return (
+    <div className="services-redesign">
+      <section className="page-hero services-page-hero">
+        <div className="container">
+          <p className="eyebrow">
+            <NeuroIcon variant="cluster" size={15} />
+            Services
+          </p>
+          <h1 className="page-title">Systems that keep working after you log off</h1>
+          <p className="page-lead">
+            Practical automation, focused business software, and web applications built around the way your team works.
+          </p>
+          <a className="btn-primary services-page-cta" href="#/book">
+            Discuss your project <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+
+      <div className="container services-controls-wrap">
+        <div className="controls-bar">
+          <div className="filter-row" role="group" aria-label="Filter services by category">
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={active === category}
+                className={`filter-btn${active === category ? ' is-active' : ''}`}
+                onClick={() => setActive(category)}
+              >
+                {category}
+                <span className="filter-count">{counts[category]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {featuredVisible.length > 0 && (
+        <section className="section-tight">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow">Selected capabilities</p>
+                <h2 className="section-title">Featured services</h2>
+              </div>
+            </div>
+            <div className="cards-grid services-cards-grid">
+              {featuredVisible.map((build, index) => renderCard(build, index))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="section">
+        <div className="container" aria-live="polite">
+          {groups.map((group) => {
+            const items = visible.filter((build) => categoryOf(build.group) === group);
+            if (!items.length) return null;
+            return (
+              <div className="services-group" key={group}>
+                <div className="section-head">
+                  <div>
+                    <p className="eyebrow">Explore our capabilities</p>
+                    <h2 className="section-title">{active === 'All' ? group : 'Explore ' + group}</h2>
+                  </div>
+                </div>
+                <div className="cards-grid services-cards-grid">
+                  {items.map((build, index) => renderCard(build, index))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="section-tight">
+        <div className="container">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">A clear path forward</p>
+              <h2 className="section-title">From first conversation to handover</h2>
+            </div>
+          </div>
+          <div className="process-grid services-process-grid">
+            {[
+              ['01', 'Discover', 'Understand the workflow and the problem to solve.'],
+              ['02', 'Design', 'Shape the approach, scope, and practical details.'],
+              ['03', 'Build', 'Develop and check the agreed system.'],
+              ['04', 'Handover', 'Walk through the system and hand over documentation.'],
+            ].map(([number, title, description]) => (
+              <article className="process-card" key={number}>
+                <div className="process-top">
+                  <span className="process-num">{number}</span>
+                </div>
+                <h3 className="detail-section-title">{title}</h3>
+                <p className="services-process-copy">{description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="glass-panel services-handover-panel">
+            <p className="eyebrow">A useful handover</p>
+            <h2 className="section-title">What you receive</h2>
+            <ul className="services-handover-list">
+              {[
+                'Working system',
+                'Clear documentation',
+                'Handover walkthrough',
+                'Support terms agreed before work starts',
+              ].map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-tight">
+        <div className="container">
+          <div className="cta-panel services-final-cta">
+            <div>
+              <p className="eyebrow">Next step</p>
+              <h2 className="section-title">Let’s make the work flow better.</h2>
+              <p className="section-subtitle">
+                Tell us what you need to improve or build, and we’ll discuss a practical next step.
+              </p>
+            </div>
+            <a className="btn-primary" href="#/book">Contact D4S <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 }
