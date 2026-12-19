@@ -7,10 +7,10 @@ export interface BookingSubmissionPayload {
   submittedAt: string; dhakaLocalTime: string; route: string; source: string;
 }
 export interface StoredSubmissionRecord extends BookingSubmissionPayload {
-  deliveryMode: 'endpoint' | 'local'; deliveredVia?: 'primary' | 'backup'; statusLabel: string; note?: string;
+  deliveryMode: 'endpoint' | 'local'; statusLabel: string; note?: string;
 }
 export type FormSubmitResult =
-  | { status: 'delivered'; deliveredVia: 'primary' | 'backup'; httpStatus: number; record: StoredSubmissionRecord }
+  | { status: 'attempted'; record: StoredSubmissionRecord }
   | { status: 'saved-local'; record: StoredSubmissionRecord }
   | { status: 'failed'; error: string; attempts: Array<{ label: string; reason: string }>; draft: StoredSubmissionRecord };
 
@@ -75,7 +75,11 @@ export async function submitBookingForm(payload: BookingSubmissionPayload, timeo
   if (!FORM_ENDPOINT) {
     const record: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'local', statusLabel: LOCAL_FALLBACK_LABEL,
       note: 'Google Sheets is not configured. This request is saved only in this browser.' };
-    saveRecordLocally(record);
+    if (!saveRecordLocally(record)) {
+      record.statusLabel = 'Not sent — browser storage unavailable';
+      record.note = 'Google Sheets is not configured and this browser could not save a local copy. Copy or download this draft before leaving this page.';
+      return { status: 'failed', error: record.note, attempts: [], draft: record };
+    }
     return { status: 'saved-local', record };
   }
   if (!isAppsScriptWebApp(FORM_ENDPOINT)) {
@@ -86,11 +90,12 @@ export async function submitBookingForm(payload: BookingSubmissionPayload, timeo
   }
   const result = await postAppsScript(FORM_ENDPOINT, normalizedPayload, timeoutMs);
   if (result.ok) {
-    const record: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'endpoint', deliveredVia: 'primary',
+    const record: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'endpoint',
       statusLabel: 'Submission attempted — Google Sheets receipt not verified',
-      note: 'The browser cannot verify the Apps Script response. This does not confirm that Google Sheets accepted the booking. Check the reference ID in the D4S booking spreadsheet before treating it as received. A temporary copy was saved in this browser tab.' };
-    saveRecordLocally(record);
-    return { status: 'delivered', deliveredVia: 'primary', httpStatus: 0, record };
+      note: 'The browser cannot verify the Apps Script response. This does not confirm that Google Sheets accepted the booking. Check the reference ID in the D4S booking spreadsheet before treating it as received.' };
+    if (!saveRecordLocally(record)) record.note += ' A temporary local copy could not be saved; copy or download this summary before leaving.';
+    else record.note += ' A temporary copy was saved in this browser tab.';
+    return { status: 'attempted', record };
   }
   const draft: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'local', statusLabel: 'Delivery failed — draft saved locally', note: result.reason };
   saveRecordLocally(draft);
