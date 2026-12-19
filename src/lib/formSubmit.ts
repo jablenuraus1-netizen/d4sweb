@@ -52,13 +52,27 @@ export const LOCAL_FALLBACK_LABEL =
   'Saved locally (connect VITE_FORM_ENDPOINT to receive emails/sheets)';
 
 export function sanitizeBookingTopic(value: string): string {
-  return value
-    .replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
-    .replace(/\]\([\s\S]*$/, '')
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '')
-    .replace(/[\[\]]/g, '')
+  const references: string[] = [];
+  const protectedReferences = value.replace(/\[(D4S-[A-Z0-9]+(?:-[A-Z0-9]+)*)\]/gi, (_match, id: string) => {
+    const token = \`D4SREFERENCEPLACEHOLDER\${references.length}END\`;
+    references.push(id);
+    return token;
+  });
+
+  const cleaned = protectedReferences
+    // Keep readable Markdown link labels; remove their destinations.
+    .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
+    .replace(/\]\([^)]*(?:\)|$)/g, ' ')
+    // Remove URLs, including query strings and fragments.
+    .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/gi, ' ')
+    .replace(/[\[\]]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  return references.reduce(
+    (text, id, index) => text.replace(\`D4SREFERENCEPLACEHOLDER\${index}END\`, \`[\${id}]\`),
+    cleaned,
+  );
 }
 
 export function formatBookingSubject(referenceId: string, topic: string): string {
@@ -72,6 +86,52 @@ function isValidHttpEndpoint(url: string): boolean {
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
   } catch {
     return false;
+  }
+}
+
+function isAppsScriptWebApp(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'script.google.com' &&
+      /\/macros\/s\/[^/]+\/exec\/?$/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apps Script ContentService redirects its response to googleusercontent.
+ * text/plain avoids a CORS preflight. no-cors permits the POST, but its opaque
+ * response cannot prove server-side success; the Sheet must be checked.
+ */
+async function postAppsScriptNoCors(
+  url: string,
+  payload: BookingSubmissionPayload,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<{ ok: true; status: number; verified: boolean } | { ok: false; reason: string }> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (res.type === 'opaque') return { ok: true, status: 0, verified: false };
+    if (res.ok) return { ok: true, status: res.status, verified: true };
+    return { ok: false, reason: \`HTTP \${res.status} \${res.statusText || 'Error'}\`.trim() };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { ok: false, reason: \`Timed out after \${Math.round(timeoutMs / 1000)}s\` };
+    }
+    if (err instanceof TypeError) return { ok: false, reason: 'Network error reaching Google Apps Script' };
+    return { ok: false, reason: err instanceof Error ? err.message : 'Unexpected submission error' };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -195,20 +255,27 @@ export async function submitBookingForm(
       continue;
     }
 
-    const result = await postJsonWithTimeout(ep.url, normalizedPayload, timeoutMs);
+    const result =
+      ep.label === 'backup' && isAppsScriptWebApp(ep.url)
+        ? await postAppsScriptNoCors(ep.url, normalizedPayload, timeoutMs)
+        : await postJsonWithTimeout(ep.url, normalizedPayload, timeoutMs);
     if (result.ok) {
       const record: StoredSubmissionRecord = {
         ...normalizedPayload,
         deliveryMode: 'endpoint',
         deliveredVia: ep.label,
         statusLabel:
-          ep.label === 'primary'
-            ? 'Request sent'
-            : 'Request sent via backup endpoint',
+          result.status === 0
+            ? 'Backup submitted — receipt unverified'
+            : ep.label === 'primary'
+              ? 'Request sent'
+              : 'Request sent via backup endpoint',
         note:
-          ep.label === 'primary'
-            ? 'Your inquiry was delivered to the configured D4S form endpoint and a copy was saved in this browser.'
-            : 'The primary endpoint was unavailable, so your inquiry was delivered to the backup endpoint and saved in this browser.',
+          result.status === 0
+            ? 'The primary endpoint failed. The backup POST was sent to Google Apps Script, but the browser cannot read its redirected response, so delivery must be confirmed in the Google Sheet. A copy was saved in this browser.'
+            : ep.label === 'primary'
+              ? 'Your inquiry was delivered to the configured D4S form endpoint and a copy was saved in this browser.'
+              : 'The primary endpoint was unavailable, so your inquiry was delivered to the backup endpoint and saved in this browser.',
       };
       saveRecordLocally(record);
       return {
