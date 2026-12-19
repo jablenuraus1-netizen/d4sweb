@@ -2492,10 +2492,8 @@ textarea {
   margin-top: 24px;
   text-decoration: none;
 }
-.services-controls-wrap {
-  padding-top: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-glass);
+.services-controls {
+  margin-top: 28px;
 }
 .services-cards-grid {
   align-items: stretch;
@@ -2579,16 +2577,16 @@ textarea {
     padding-top: 36px;
     padding-bottom: 28px;
   }
-  .services-controls-wrap {
-    padding-top: 8px;
+  .services-controls {
+    margin-top: 22px;
     overflow: hidden;
   }
-  .services-controls-wrap .filter-row {
+  .services-controls .filter-row {
     overflow-x: auto;
     flex-wrap: nowrap;
     padding: 2px 0 8px;
   }
-  .services-controls-wrap .filter-btn {
+  .services-controls .filter-btn {
     flex: 0 0 auto;
   }
   .services-process-grid,
