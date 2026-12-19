@@ -1,5 +1,7 @@
 # D4S Platform — Google AI Studio Existing-Project Editing Prompt
 
+> **Mandatory first step:** Read [`AI_STUDIO_START_HERE.md`](AI_STUDIO_START_HERE.md) completely before using this prompt or inspecting/editing code. Follow its read order and stop-and-wait requirements. If you cannot access that file, stop and tell the user; do not edit.
+
 Use this prompt only after importing or uploading the **latest contents of the `main` branch** of:
 
 https://github.com/jablenuraus1-netizen/d4sweb
