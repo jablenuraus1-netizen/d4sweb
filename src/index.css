@@ -2725,3 +2725,21 @@ textarea {
     padding-top: 30px;
   }
 }
+
+
+/* Services: remove the large default section gap directly below the category filters.
+   The previous selector targeted :first-of-type, but the hero is also a section,
+   so it never matched this second section. */
+.services-redesign > section.section {
+  padding-top: 12px;
+}
+
+.services-redesign > section.section > .container > .services-group:first-child > .section-head {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .services-redesign > section.section {
+    padding-top: 8px;
+  }
+}
