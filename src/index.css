@@ -2575,16 +2575,11 @@ textarea {
 @media (max-width: 760px) {
   .services-page-hero {
     padding-top: 36px;
-    padding-bottom: 28px;
+    padding-bottom: 32px !important;
   }
   .services-controls {
     margin-top: 22px;
-    overflow: hidden;
-  }
-  .services-controls .filter-row {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding: 2px 0 8px;
+    overflow: visible;
   }
   .services-controls .filter-btn {
     flex: 0 0 auto;
@@ -2660,5 +2655,50 @@ textarea {
   }
   .page-intro-copy .services-page-cta {
     margin-top: 20px;
+  }
+}
+
+
+/* Mobile filter rails: keep every category pill fully visible and scrollable on every page. */
+@media (max-width: 760px) {
+  .controls-bar {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .controls-bar .filter-row {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 4px 16px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .controls-bar .filter-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .controls-bar .filter-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .services-controls {
+    overflow: visible;
+  }
+
+  .services-page-hero {
+    padding-bottom: 32px !important;
   }
 }
