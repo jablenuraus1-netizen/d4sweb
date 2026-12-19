@@ -729,7 +729,7 @@ function WorkDetailView({ rawSlug }: { rawSlug: string }) {
 
 function ProcessView() {
   return (
-    <section className="page-hero" style={{ paddingBottom: 72 }}>
+    <section className="page-hero process-page" style={{ paddingBottom: 72 }}>
       <div className="container">
         <p className="eyebrow">
           <NeuroIcon variant="axon" size={15} />
