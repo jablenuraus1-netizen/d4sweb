@@ -46,7 +46,11 @@ export function ServicesPage() {
   }, []);
 
   const renderCard = (build: typeof BUILDS[number], index: number) => (
-    <article className="build-card services-build-card" key={build.id}>
+    <article
+      className="build-card services-build-card"
+      key={build.id}
+      style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
+    >
       <div className="build-card-top">
         <BuildEmblem variant={build.emblem} delayIndex={index} />
         <span className="build-group-label">{categoryOf(build.group)}</span>
