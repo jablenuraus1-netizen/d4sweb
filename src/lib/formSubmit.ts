@@ -1,4 +1,6 @@
 import { FORM_ENDPOINT, SITE } from '../config';
+import { formatBookingSubject, sanitizeBookingTopic } from './bookingText.cjs';
+export { formatBookingSubject, sanitizeBookingTopic } from './bookingText.cjs';
 
 export interface BookingSubmissionPayload {
   referenceId: string; subject: string; topic: string; goal: string; timeline: string;
@@ -17,25 +19,6 @@ export type FormSubmitResult =
 const DEFAULT_TIMEOUT_MS = 12_000;
 export const LOCAL_FALLBACK_LABEL = 'Saved locally — Google Sheets endpoint is not configured';
 
-export function sanitizeBookingTopic(value: string): string {
-  const references: string[] = [];
-  const protectedReferences = value.replace(/\[(D4S-[A-Z0-9]+(?:-[A-Z0-9]+)*)\]/gi, (_match, id: string) => {
-    const token = 'D4SREFERENCEPLACEHOLDER' + references.length + 'END';
-    references.push(id);
-    return token;
-  });
-  const cleaned = protectedReferences
-    .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
-    .replace(/\]\([^)]*(?:\)|$)/g, ' ')
-    .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/gi, ' ')
-    .replace(/[\[\]]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return references.reduce((text, id, index) => text.replace('D4SREFERENCEPLACEHOLDER' + index + 'END', '[' + id + ']'), cleaned);
-}
-export function formatBookingSubject(referenceId: string, topic: string): string {
-  return 'D4S Consultation [' + referenceId + '] — ' + topic;
-}
 function isAppsScriptWebApp(url: string): boolean {
   try {
     const parsed = new URL(url);
