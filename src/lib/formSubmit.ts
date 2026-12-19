@@ -42,6 +42,10 @@ async function postAppsScript(url: string, payload: BookingSubmissionPayload, ti
     return { ok: false, reason: error instanceof Error ? error.message : 'Unexpected submission error' };
   } finally { window.clearTimeout(timer); }
 }
+export function clearStoredRecord(): void {
+  try { window.sessionStorage.removeItem(SITE.storageKey); } catch { /* Storage may be unavailable. */ }
+}
+
 export function saveRecordLocally(record: StoredSubmissionRecord): boolean {
   try {
     // Keep only the latest draft for this tab session; avoid indefinite PII retention.
