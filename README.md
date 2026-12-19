@@ -58,6 +58,8 @@ The Apps Script receiver is external to this repository. Its deployment status a
 
 ## Google AI Studio
 
+**Start here before asking Google AI Studio to edit this repository:** read [`AI_STUDIO_START_HERE.md`](AI_STUDIO_START_HERE.md) first, then follow [`AI_STUDIO_PROMPT.md`](AI_STUDIO_PROMPT.md). The start-here file requires the agent to inspect the project, report what it read, and wait for your specific change request before editing. This is an instruction, not a technical access-control mechanism; verify that AI Studio confirms it read the file.
+
 AI Studio may be used to propose code changes, but treat its output like any other untrusted contribution:
 1. Work on a new review branch, never directly on `main`.
 2. Do not grant it permission to change repository settings, branch protection, Actions secrets, or deployment configuration unless that exact change is intended.
