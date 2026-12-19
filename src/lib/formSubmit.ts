@@ -61,9 +61,8 @@ async function postAppsScript(url: string, payload: BookingSubmissionPayload, ti
 }
 export function saveRecordLocally(record: StoredSubmissionRecord): boolean {
   try {
-    const raw = window.localStorage.getItem(SITE.storageKey);
-    const existing = raw ? JSON.parse(raw) as StoredSubmissionRecord[] : [];
-    window.localStorage.setItem(SITE.storageKey, JSON.stringify([record, ...existing].slice(0, 20)));
+    // Keep only the latest draft for this tab session; avoid indefinite PII retention.
+    window.sessionStorage.setItem(SITE.storageKey, JSON.stringify(record));
     return true;
   } catch { return false; }
 }
@@ -88,8 +87,8 @@ export async function submitBookingForm(payload: BookingSubmissionPayload, timeo
   const result = await postAppsScript(FORM_ENDPOINT, normalizedPayload, timeoutMs);
   if (result.ok) {
     const record: StoredSubmissionRecord = { ...normalizedPayload, deliveryMode: 'endpoint', deliveredVia: 'primary',
-      statusLabel: 'Sent — verify the reference ID in Google Sheets',
-      note: 'The browser cannot verify the Apps Script response. Confirm the reference ID appears in the D4S booking spreadsheet. A local copy was also saved.' };
+      statusLabel: 'Submission attempted — Google Sheets receipt not verified',
+      note: 'The browser cannot verify the Apps Script response. This does not confirm that Google Sheets accepted the booking. Check the reference ID in the D4S booking spreadsheet before treating it as received. A temporary copy was saved in this browser tab.' };
     saveRecordLocally(record);
     return { status: 'delivered', deliveredVia: 'primary', httpStatus: 0, record };
   }
