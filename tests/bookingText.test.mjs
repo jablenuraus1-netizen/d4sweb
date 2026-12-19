@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { sanitizeBookingTopic, formatBookingSubject } = require('../src/lib/bookingText.cjs');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sanitizeBookingTopic, formatBookingSubject } from '../src/lib/bookingText.mjs';
 
 test('removes raw URLs while retaining surrounding topic text', () => {
   assert.equal(

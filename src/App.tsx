@@ -20,6 +20,7 @@ import { BuildEmblem } from './components/BuildEmblem';
 import { BookingPage } from './components/BookingPage';
 import { Reveal } from './components/Reveal';
 import { TiltCard } from './components/TiltCard';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   BrainClusterNeuron,
   MinimalNeuroOverlay,
@@ -259,23 +260,25 @@ export function App() {
       )}
 
       <main className="main-content">
-        <div key={routeKey} className="route-stage">
-          {route.page === 'home' && <HomeView />}
-          {route.page === 'services' && <ServicesView />}
-          {route.page === 'service-detail' && <ServiceDetailView rawId={route.id} />}
-          {route.page === 'work' && <WorkView />}
-          {route.page === 'work-detail' && <WorkDetailView rawSlug={route.slug} />}
-          {route.page === 'process' && <ProcessView />}
-          {route.page === 'about' && <AboutView />}
-          {route.page === 'book' && (
-            <BookingPage
-              initialTopic={route.topic}
-              currentHash={hash}
-              onNavigate={navigate}
-            />
-          )}
-          {route.page === 'notfound' && <NotFoundView raw={route.raw} />}
-        </div>
+        <ErrorBoundary resetKey={routeKey}>
+          <div key={routeKey} className="route-stage">
+            {route.page === 'home' && <HomeView />}
+            {route.page === 'services' && <ServicesView />}
+            {route.page === 'service-detail' && <ServiceDetailView rawId={route.id} />}
+            {route.page === 'work' && <WorkView />}
+            {route.page === 'work-detail' && <WorkDetailView rawSlug={route.slug} />}
+            {route.page === 'process' && <ProcessView />}
+            {route.page === 'about' && <AboutView />}
+            {route.page === 'book' && (
+              <BookingPage
+                initialTopic={route.topic}
+                currentHash={hash}
+                onNavigate={navigate}
+              />
+            )}
+            {route.page === 'notfound' && <NotFoundView raw={route.raw} />}
+          </div>
+        </ErrorBoundary>
       </main>
 
       <footer className="site-footer">

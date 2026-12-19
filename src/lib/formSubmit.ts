@@ -1,6 +1,6 @@
 import { FORM_ENDPOINT, SITE } from '../config';
-import { formatBookingSubject, sanitizeBookingTopic } from './bookingText.cjs';
-export { formatBookingSubject, sanitizeBookingTopic } from './bookingText.cjs';
+import { formatBookingSubject, sanitizeBookingTopic } from './bookingText.mjs';
+export { formatBookingSubject, sanitizeBookingTopic } from './bookingText.mjs';
 
 export interface BookingSubmissionPayload {
   referenceId: string; subject: string; topic: string; goal: string; timeline: string;
