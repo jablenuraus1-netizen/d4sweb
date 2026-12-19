@@ -627,6 +627,7 @@ function WorkView() {
                 key={group}
                 type="button"
                 className={`filter-btn${category === group ? ' is-active' : ''}`}
+                aria-pressed={category === group}
                 onClick={() => setCategory(group)}
               >
                 <span>{group}</span>

@@ -73,7 +73,7 @@ export function ServicesPage() {
 
   return (
     <div className="services-redesign">
-      <section className="page-hero services-page-hero" style={{ paddingBottom: 72 }}>
+      <section className="page-hero services-page-hero">
         <div className="container">
           <div className="page-intro-copy">
             <p className="eyebrow">
@@ -148,14 +148,16 @@ export function ServicesPage() {
               ['02', 'Design', 'Shape the approach, scope, and practical details.'],
               ['03', 'Build', 'Develop and check the agreed system.'],
               ['04', 'Handover', 'Walk through the system and hand over documentation.'],
-            ].map(([number, title, description]) => (
-              <article className="process-card" key={number}>
-                <div className="process-top">
-                  <span className="process-num">{number}</span>
-                </div>
-                <h3 className="detail-section-title">{title}</h3>
-                <p className="services-process-copy">{description}</p>
-              </article>
+            ].map(([number, title, description], index) => (
+              <Reveal key={number} delay={(index % 2) * 80} className="reveal-stretch">
+                <article className="process-card">
+                  <div className="process-top">
+                    <span className="process-num">{number}</span>
+                  </div>
+                  <h3 className="detail-section-title">{title}</h3>
+                  <p className="services-process-copy">{description}</p>
+                </article>
+              </Reveal>
             ))}
           </div>
         </div>
