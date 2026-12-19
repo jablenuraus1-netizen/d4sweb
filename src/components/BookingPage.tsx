@@ -361,7 +361,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
           <div className="glass-panel" style={{ maxWidth: 680 }} role="status" aria-live="polite">
             <p className="eyebrow">
               <NeuroIcon variant="single-node" size={15} />
-              {submitted.deliveryMode === 'endpoint' ? 'Request Sent' : LOCAL_FALLBACK_LABEL}
+              {submitted.deliveryMode === 'endpoint' ? 'Submission Attempted' : LOCAL_FALLBACK_LABEL}
             </p>
             <h2 className="section-title" style={{ marginBottom: 6 }}>
               We have your consultation brief
@@ -369,7 +369,7 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
             <p className="section-subtitle" style={{ marginBottom: 14 }}>
               {submitted.note ||
                 (submitted.deliveryMode === 'endpoint'
-                  ? 'Your inquiry was delivered to the D4S form endpoint and a copy was saved in your browser.'
+                  ? 'The browser handed your inquiry to the Google endpoint, but cannot confirm that Google Sheets accepted it. Check the reference ID in the booking spreadsheet before treating it as received.'
                   : `${LOCAL_FALLBACK_LABEL}. Copy or download it below to share anytime.`)}
             </p>
 
