@@ -75,17 +75,19 @@ export function ServicesPage() {
     <div className="services-redesign">
       <section className="page-hero services-page-hero" style={{ paddingBottom: 72 }}>
         <div className="container">
-          <p className="eyebrow">
-            <NeuroIcon variant="cluster" size={15} />
-            Services
-          </p>
-          <h1 className="page-title">Systems that keep working after you log off</h1>
-          <p className="page-lead" style={{ marginBottom: 28 }}>
-            Practical automation, focused business software, and web applications built around the way your team works.
-          </p>
-          <a className="btn-primary services-page-cta" href="#/book">
-            Discuss your project <span aria-hidden="true">→</span>
-          </a>
+          <div className="page-intro-copy">
+            <p className="eyebrow">
+              <NeuroIcon variant="cluster" size={15} />
+              Services
+            </p>
+            <h1 className="page-title">Systems that keep working after you log off</h1>
+            <p className="page-lead">
+              Practical automation, focused business software, and web applications built around the way your team works.
+            </p>
+            <a className="btn-primary services-page-cta" href="#/book">
+              Discuss your project <span aria-hidden="true">→</span>
+            </a>
+          </div>
           <div className="controls-bar services-controls">
             <div className="filter-row" role="group" aria-label="Filter services by category">
               {categories.map((category) => (
