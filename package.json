@@ -17,7 +17,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.0",
-    "typescript": "^5.8.0",
+    "typescript": "^7.0.2",
     "vite": "^6.3.0"
   },
   "description": "D4S Platform, Design For Solution. Multi-page AI automation, software and web app studio website.",
