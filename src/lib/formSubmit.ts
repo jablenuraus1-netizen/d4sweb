@@ -54,7 +54,7 @@ export const LOCAL_FALLBACK_LABEL =
 export function sanitizeBookingTopic(value: string): string {
   const references: string[] = [];
   const protectedReferences = value.replace(/\[(D4S-[A-Z0-9]+(?:-[A-Z0-9]+)*)\]/gi, (_match, id: string) => {
-    const token = \`D4SREFERENCEPLACEHOLDER\${references.length}END\`;
+    const token = `D4SREFERENCEPLACEHOLDER${references.length}END`;
     references.push(id);
     return token;
   });
@@ -70,7 +70,7 @@ export function sanitizeBookingTopic(value: string): string {
     .trim();
 
   return references.reduce(
-    (text, id, index) => text.replace(\`D4SREFERENCEPLACEHOLDER\${index}END\`, \`[\${id}]\`),
+    (text, id, index) => text.replace(`D4SREFERENCEPLACEHOLDER${index}END`, `[${id}]`),
     cleaned,
   );
 }
@@ -123,10 +123,10 @@ async function postAppsScriptNoCors(
 
     if (res.type === 'opaque') return { ok: true, status: 0, verified: false };
     if (res.ok) return { ok: true, status: res.status, verified: true };
-    return { ok: false, reason: \`HTTP \${res.status} \${res.statusText || 'Error'}\`.trim() };
+    return { ok: false, reason: `HTTP ${res.status} ${res.statusText || 'Error'}`.trim() };
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
-      return { ok: false, reason: \`Timed out after \${Math.round(timeoutMs / 1000)}s\` };
+      return { ok: false, reason: `Timed out after ${Math.round(timeoutMs / 1000)}s` };
     }
     if (err instanceof TypeError) return { ok: false, reason: 'Network error reaching Google Apps Script' };
     return { ok: false, reason: err instanceof Error ? err.message : 'Unexpected submission error' };
