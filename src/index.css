@@ -2743,3 +2743,14 @@ textarea {
     padding-top: 8px;
   }
 }
+
+
+/* Filtered Services categories use one consistent results layout directly below filters. */
+.services-filtered-results {
+  padding: 24px 0 72px;
+}
+@media (max-width: 760px) {
+  .services-filtered-results {
+    padding: 18px 0 48px;
+  }
+}
