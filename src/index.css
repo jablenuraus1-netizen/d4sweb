@@ -2754,3 +2754,34 @@ textarea {
     padding: 18px 0 48px;
   }
 }
+
+
+/* Services category filters: one controlled vertical rhythm in every state.
+   The shared intro, controls bar, and result section previously stacked their
+   default margins/padding, creating an oversized gap after category selection. */
+.services-redesign .services-page-hero .page-intro-copy {
+  margin-bottom: 0;
+}
+.services-redesign .services-page-hero .services-controls {
+  margin: 24px 0 0;
+}
+.services-redesign .services-page-hero .services-controls.controls-bar {
+  margin-bottom: 0;
+}
+.services-redesign .services-page-hero > .container > .services-cards-grid {
+  margin-top: 24px;
+}
+.services-redesign .services-filtered-results {
+  padding: 24px 0 72px;
+}
+@media (max-width: 760px) {
+  .services-redesign .services-page-hero .services-controls {
+    margin-top: 20px;
+  }
+  .services-redesign .services-page-hero > .container > .services-cards-grid {
+    margin-top: 18px;
+  }
+  .services-redesign .services-filtered-results {
+    padding: 18px 0 48px;
+  }
+}
