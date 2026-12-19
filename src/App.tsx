@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildGroup } from './data';
+import { ServicesPage } from './ServicesPage';
 import {
   BUILD_GROUPS,
   BUILDS,
@@ -461,135 +462,7 @@ function HomeView() {
   );
 }
 
-function ServicesView() {
-  const [activeGroup, setActiveGroup] = useState<'All' | BuildGroup>('All');
-  const [query, setQuery] = useState<string>('');
-
-  const groupCounts = useMemo(() => {
-    const counts: Record<'All' | BuildGroup, number> = {
-      All: BUILDS.length,
-      Services: 0,
-      Software: 0,
-      'Web Apps': 0,
-    };
-    for (const b of BUILDS) {
-      counts[b.group] += 1;
-    }
-    return counts;
-  }, []);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return BUILDS.filter((b) => {
-      if (activeGroup !== 'All' && b.group !== activeGroup) return false;
-      if (!q) return true;
-      return (
-        b.name.toLowerCase().includes(q) ||
-        b.shortDescription.toLowerCase().includes(q) ||
-        b.description.toLowerCase().includes(q) ||
-        b.group.toLowerCase().includes(q)
-      );
-    });
-  }, [activeGroup, query]);
-
-  return (
-    <section className="page-hero">
-      <div className="container">
-        <p className="eyebrow">
-          <NeuroIcon variant="cluster" size={15} />
-          Services &amp; Software
-        </p>
-        <h1 className="page-title">Everything D4S builds, in one list</h1>
-        <p className="page-lead" style={{ marginBottom: 30 }}>
-          Automation services, ready-to-tailor software products, and custom web apps. Open any build to see what you get, timelines, and real usage scenarios.
-        </p>
-
-        <div className="controls-bar">
-          <div className="filter-row" role="group" aria-label="Filter builds by group">
-            {(['All', ...BUILD_GROUPS] as const).map((group) => {
-              const active = activeGroup === group;
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  className={`filter-btn${active ? ' is-active' : ''}`}
-                  onClick={() => setActiveGroup(group)}
-                >
-                  <span>{group}</span>
-                  <span className="filter-count">{groupCounts[group]}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="search-wrap">
-            <svg className="search-icon" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              className="search-input"
-              placeholder="Search builds or descriptions…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search services and software"
-            />
-            {query && (
-              <button
-                type="button"
-                className="search-clear"
-                aria-label="Clear search"
-                onClick={() => setQuery('')}
-              >
-                ×
-              </button>
-            )}
-          </div>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="empty-state">
-            <h2 className="detail-section-title">No builds match &ldquo;{query.trim()}&rdquo;</h2>
-            <p className="section-subtitle" style={{ margin: '0 auto 18px' }}>
-              Try clearing the search or switching back to all groups.
-            </p>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setQuery('');
-                setActiveGroup('All');
-              }}
-            >
-              Reset filters
-            </button>
-          </div>
-        ) : (
-          <div className="cards-grid" style={{ paddingBottom: 72 }}>
-            {filtered.map((build, idx) => (
-              <Reveal key={build.id} delay={(idx % 3) * 55} className="reveal-stretch">
-                <TiltCard href={`#/services/${build.id}`} className="build-card">
-                  <div className="build-card-top">
-                    <BuildEmblem variant={build.emblem} delayIndex={idx} />
-                    <span className="build-group-label">{build.group}</span>
-                  </div>
-                  <h2 className="build-card-title">{build.name}</h2>
-                  <p className="build-card-desc">{build.shortDescription}</p>
-                  <div className="build-card-footer">
-                    <span className="build-card-meta">{build.timeline}</span>
-                    <span className="card-open-link">Open →</span>
-                  </div>
-                  <MinimalNeuroOverlay mode="card" />
-                </TiltCard>
-              </Reveal>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
+function ServicesView() { return <ServicesPage />; }
 
 function ServiceDetailView({ rawId }: { rawId: string }) {
   const build = resolveBuild(rawId);
