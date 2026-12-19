@@ -34,6 +34,7 @@ export interface BuildItem {
   scenarios: string[];
   sampleFlow: string[];
   popular?: boolean;
+  featured?: boolean;
 }
 
 export interface OutcomeItem {
@@ -69,6 +70,7 @@ export const BUILDS: BuildItem[] = [
   // Services (4)
   {
     id: 'ai-workflow-automation',
+    featured: true,
     name: 'AI Workflow Automation',
     group: 'Services',
     emblem: 'workflow',
@@ -168,6 +170,7 @@ export const BUILDS: BuildItem[] = [
   // Software (10)
   {
     id: 'landflow-ai',
+    featured: true,
     name: 'LandFlow AI',
     group: 'Software',
     emblem: 'landflow',
@@ -242,6 +245,7 @@ export const BUILDS: BuildItem[] = [
   },
   {
     id: 'crm-client-portal',
+    featured: true,
     name: 'CRM & Client Portal',
     group: 'Software',
     emblem: 'crm',
