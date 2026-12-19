@@ -3,7 +3,6 @@ import type { FormEvent } from 'react';
 import {
   formatDhakaFullTimestamp,
   getDhakaTodayISO,
-  HAS_FORM_ENDPOINT,
 } from '../config';
 import { BUILDS } from '../data';
 import {
