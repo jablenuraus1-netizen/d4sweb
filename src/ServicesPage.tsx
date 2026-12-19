@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BUILDS } from './data';
 import { BuildEmblem } from './components/BuildEmblem';
-import { NeuroIcon } from './components/neurons';
+import { Reveal } from './components/Reveal';
+import { TiltCard } from './components/TiltCard';
+import { MinimalNeuroOverlay, NeuroIcon } from './components/neurons';
 
 type Category = 'All' | 'Automation' | 'Software' | 'Web Apps';
 const categories: Category[] = ['All', 'Automation', 'Software', 'Web Apps'];
@@ -46,82 +48,67 @@ export function ServicesPage() {
   }, []);
 
   const renderCard = (build: typeof BUILDS[number], index: number) => (
-    <article
-      className="build-card services-build-card"
-      key={build.id}
-      style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
-    >
-      <div className="build-card-top">
-        <BuildEmblem variant={build.emblem} delayIndex={index} />
-        <span className="build-group-label">{categoryOf(build.group)}</span>
-      </div>
-      <h3 className="build-card-title">{build.name}</h3>
-      <p className="build-card-desc">{build.shortDescription}</p>
-      <p className="services-best-for"><strong>Best for:</strong> {build.bestFor}</p>
-      <ul className="check-list services-includes">
-        {build.whatYouGet.slice(0, 3).map((item) => <li key={item}>{item}</li>)}
-      </ul>
-      <div className="build-card-footer">
-        <span className="build-card-meta">{build.timeline}</span>
-        <a className="card-open-link" href={bookingHref(build.name)}>
-          Discuss this build <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </article>
+    <Reveal key={build.id} delay={(index % 2) * 70} className="reveal-stretch">
+      <TiltCard href={bookingHref(build.name)} className="build-card services-build-card">
+        <div className="build-card-top">
+          <BuildEmblem variant={build.emblem} delayIndex={index} />
+          <span className="build-group-label">{categoryOf(build.group)}</span>
+        </div>
+        <h3 className="build-card-title">{build.name}</h3>
+        <p className="build-card-desc">{build.shortDescription}</p>
+        <p className="services-best-for"><strong>Best for:</strong> {build.bestFor}</p>
+        <ul className="check-list services-includes">
+          {build.whatYouGet.slice(0, 3).map((item) => <li key={item}>{item}</li>)}
+        </ul>
+        <div className="build-card-footer">
+          <span className="build-card-meta">{build.timeline}</span>
+          <span className="card-open-link">
+            Discuss this build <span aria-hidden="true">↗</span>
+          </span>
+        </div>
+        <MinimalNeuroOverlay mode="card" />
+      </TiltCard>
+    </Reveal>
   );
 
   return (
     <div className="services-redesign">
-      <section className="page-hero services-page-hero">
+      <section className="page-hero services-page-hero" style={{ paddingBottom: 72 }}>
         <div className="container">
           <p className="eyebrow">
             <NeuroIcon variant="cluster" size={15} />
             Services
           </p>
           <h1 className="page-title">Systems that keep working after you log off</h1>
-          <p className="page-lead">
+          <p className="page-lead" style={{ marginBottom: 28 }}>
             Practical automation, focused business software, and web applications built around the way your team works.
           </p>
           <a className="btn-primary services-page-cta" href="#/book">
             Discuss your project <span aria-hidden="true">→</span>
           </a>
-        </div>
-      </section>
-
-      <div className="container services-controls-wrap">
-        <div className="controls-bar">
-          <div className="filter-row" role="group" aria-label="Filter services by category">
-            {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                aria-pressed={active === category}
-                className={`filter-btn${active === category ? ' is-active' : ''}`}
-                onClick={() => setActive(category)}
-              >
-                {category}
-                <span className="filter-count">{counts[category]}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {featuredVisible.length > 0 && (
-        <section className="section-tight">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">Selected capabilities</p>
-                <h2 className="section-title">Featured services</h2>
-              </div>
+          <div className="controls-bar services-controls">
+            <div className="filter-row" role="group" aria-label="Filter services by category">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={active === category}
+                  className={`filter-btn${active === category ? ' is-active' : ''}`}
+                  onClick={() => setActive(category)}
+                >
+                  {category}
+                  <span className="filter-count">{counts[category]}</span>
+                </button>
+              ))}
             </div>
-            <div className="cards-grid services-cards-grid">
+          </div>
+          {featuredVisible.length > 0 && (
+            <div className="cards-grid cards-grid--two services-cards-grid">
               {featuredVisible.map((build, index) => renderCard(build, index))}
             </div>
-          </div>
-        </section>
-      )}
+          )}
+        </div>
+      </section>
 
       <section className="section">
         <div className="container" aria-live="polite">
@@ -136,7 +123,7 @@ export function ServicesPage() {
                     <h2 className="section-title">{active === 'All' ? group : 'Explore ' + group}</h2>
                   </div>
                 </div>
-                <div className="cards-grid services-cards-grid">
+                <div className="cards-grid cards-grid--two services-cards-grid">
                   {items.map((build, index) => renderCard(build, index))}
                 </div>
               </div>
