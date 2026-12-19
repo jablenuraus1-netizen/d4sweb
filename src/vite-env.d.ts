@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_FORM_ENDPOINT?: string;
-  readonly VITE_FORM_BACKUP_ENDPOINT?: string;
+  readonly VITE_APPS_SCRIPT_URL?: string;
 }
 
 interface ImportMeta {
