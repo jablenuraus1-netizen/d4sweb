@@ -138,8 +138,12 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
   });
 
   useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      topic: cleanInitialTopic || BUILDS[0].name,
+    }));
+
     if (cleanInitialTopic) {
-      setForm((prev) => ({ ...prev, topic: cleanInitialTopic }));
       setSubmitted(null);
       setSubmitError('');
       setFailedDraft(null);
