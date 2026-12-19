@@ -828,11 +828,6 @@ export function BookingPage({ initialTopic, currentHash, onNavigate }: BookingPa
                   <span className="summary-value">{form.name}</span>
                 </div>
               )}
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 16, marginBottom: 0 }}>
-                {HAS_FORM_ENDPOINT
-                  ? 'Connected to the configured form endpoint with automatic browser backup.'
-                  : 'Saves locally in your browser (connect VITE_FORM_ENDPOINT to receive emails/sheets).'}
-              </p>
             </aside>
           </div>
         )}
