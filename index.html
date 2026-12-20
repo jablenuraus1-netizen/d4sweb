@@ -81,7 +81,7 @@
       { key: 'contact', words: ['contact', 'যোগাযোগ', 'phone', 'number', 'whatsapp'] }
     ];
     
-    let qwenRuntime = null, modelLoading = null;
+    let qwenRuntime = null, modelLoading = null, qwenRestorePromise = null;
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
     let voiceLang = 'bn-BD';
@@ -189,9 +189,7 @@
       title.textContent = 'Local AI model · Qwen 0.5B';
       const help = document.createElement('div');
       help.className = 'qwen-model-help';
-      help.textContent = IS_ANDROID
-        ? 'Download the 339 MB model to your Android Downloads folder. If automatic download is blocked, tap Download model.'
-        : 'Download the 339 MB model. Your browser Downloads manager handles the transfer.';
+      help.textContent = 'Download manually once, then select the GGUF file. D4S will save it on this device and reuse it on future visits.';
       const download = document.createElement('button');
       download.type = 'button';
       download.textContent = '↓  Download model (339 MB)';
@@ -213,6 +211,64 @@
       });
       controls.append(title, help, download, choose, picker);
       box.insertBefore(controls, box.firstChild);
+      restoreSavedQwenModel();
+    }
+
+    const QWEN_DB_NAME = 'd4s-local-models';
+    const QWEN_DB_STORE = 'models';
+    function openQwenModelDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(QWEN_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(QWEN_DB_STORE)) request.result.createObjectStore(QWEN_DB_STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    async function saveQwenFileForReuse(file) {
+      if (navigator.storage?.persist) {
+        try { await navigator.storage.persist(); } catch (_) {}
+      }
+      const db = await openQwenModelDB();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(QWEN_DB_STORE, 'readwrite');
+          tx.objectStore(QWEN_DB_STORE).put({ blob: file, name: file.name, type: file.type, lastModified: file.lastModified }, 'qwen-gguf');
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('Storage quota exceeded'));
+        });
+      } finally { db.close(); }
+    }
+    async function getSavedQwenFile() {
+      const db = await openQwenModelDB();
+      try {
+        const record = await new Promise((resolve, reject) => {
+          const request = db.transaction(QWEN_DB_STORE, 'readonly').objectStore(QWEN_DB_STORE).get('qwen-gguf');
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+        });
+        if (!record?.blob) return null;
+        return new File([record.blob], record.name || QWEN_FILE, { type: record.type || 'application/octet-stream', lastModified: record.lastModified || Date.now() });
+      } finally { db.close(); }
+    }
+    async function restoreSavedQwenModel() {
+      if (qwenRuntime) return qwenRuntime;
+      if (qwenRestorePromise) return qwenRestorePromise;
+      qwenRestorePromise = (async () => {
+        try {
+          const file = await getSavedQwenFile();
+          if (!file) return null;
+          setQwenStatus('Found your saved Qwen model on this device. Loading it…');
+          return await loadLocalQwenFile(file, false);
+        } catch (e) {
+          console.warn('Could not restore saved Qwen model:', e);
+          setQwenStatus('Saved model could not be opened. Tap “Select downloaded GGUF” and choose it again.');
+          return null;
+        }
+      })();
+      return qwenRestorePromise;
     }
 
     function startNativeModelDownload(force = false) {
@@ -239,7 +295,7 @@
       }
     }
 
-    async function loadLocalQwenFile(file) {
+    async function loadLocalQwenFile(file, saveForNextTime = true) {
       if (!file.name.toLowerCase().endsWith('.gguf')) {
         setQwenStatus('Please select the Qwen .gguf model file.');
         return null;
@@ -247,7 +303,13 @@
       if (qwenRuntime) return qwenRuntime;
       if (modelLoading) return modelLoading;
       modelLoading = (async () => {
+        let savedForReuse = !saveForNextTime;
         try {
+          if (saveForNextTime) {
+            setQwenStatus('Saving your selected model on this device for future visits…');
+            try { await saveQwenFileForReuse(file); savedForReuse = true; }
+            catch (storageError) { console.warn('Could not persist Qwen model:', storageError); }
+          }
           setQwenStatus('Loading selected local GGUF into the AI runtime. Keep this tab open until it is ready…');
           const [{ Wllama }, { default: WasmFromCDN }] = await Promise.all([
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
@@ -259,7 +321,9 @@
             n_threads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1))
           });
           qwenRuntime = runtime;
-          setQwenStatus('Local Qwen ready. The model was loaded from your downloaded file.');
+          setQwenStatus(savedForReuse
+            ? 'Local Qwen ready. Your model is saved on this device and will be reused on future visits.'
+            : 'Local Qwen ready for this visit. Browser storage was unavailable, so select the GGUF again next time.');
           return qwenRuntime;
         } catch (e) {
           console.error('Local Qwen GGUF load failed:', e);
@@ -322,7 +386,7 @@
     // ===== Ask local Qwen =====
     async function askLocal(text) {
       try {
-        const runtime = await downloadModel(true);
+        const runtime = qwenRuntime || await restoreSavedQwenModel() || await downloadModel(true);
         if (!runtime) return null;
         const out = await runtime.createChatCompletion({
           messages: [
