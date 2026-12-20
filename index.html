@@ -362,11 +362,9 @@
 
     async function downloadModel(force = false) {
       if (qwenRuntime) return qwenRuntime;
-      ensureQwenDownloadControls();
-      setQwenStatus(IS_ANDROID
-        ? 'Your Android browser may require a tap to start large downloads. Tap Download model above, then check Chrome ⋮ → Downloads. When complete, select the GGUF file here.'
-        : 'Download the model file using the browser Downloads manager, then select the completed GGUF file below. The browser-managed download can continue after this tab closes.');
-      return null;
+      const saved = await restoreSavedQwenModel();
+      if (saved) return saved;
+      return await downloadAndSaveQwenModel();
     }
 
     // ===== Whisper-tiny 40 MB background download, silent =====
