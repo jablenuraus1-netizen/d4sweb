@@ -2781,3 +2781,302 @@ textarea {
   outline: 2px solid var(--teal-bright);
   outline-offset: 3px;
 }
+
+
+/* =========================================================
+ * D4S Agent — local-first responsive assistant
+ * ========================================================= */
+.d4s-agent {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.d4s-agent button,
+.d4s-agent input,
+.d4s-agent a,
+.d4s-agent section {
+  pointer-events: auto;
+}
+.d4s-agent-fab {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 62px;
+  min-height: 54px;
+  padding: 0 17px;
+  border: 1px solid rgba(94, 234, 212, 0.48);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(10, 31, 36, 0.97), rgba(8, 20, 28, 0.97));
+  color: #eafffc;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.42), 0 0 22px rgba(45, 212, 191, 0.16);
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: auto;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.d4s-agent-fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal-bright);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, .48), 0 0 28px rgba(45, 212, 191, .25);
+}
+.d4s-agent-fab .neuro-icon { color: var(--teal-bright); }
+.d4s-agent-close-icon { font-size: 27px; line-height: 1; font-weight: 400; }
+.d4s-agent-panel {
+  position: absolute;
+  right: 22px;
+  bottom: 90px;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  height: min(720px, calc(100dvh - 122px));
+  min-height: 360px;
+  overflow: hidden;
+  resize: horizontal;
+  border: 1px solid rgba(94, 234, 212, .28);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(8, 23, 29, .985), rgba(5, 14, 20, .99));
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .04);
+  pointer-events: auto;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.d4s-agent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px 13px;
+  border-bottom: 1px solid rgba(94, 234, 212, .14);
+}
+.d4s-agent-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.d4s-agent-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(94, 234, 212, .32);
+  border-radius: 13px;
+  background: rgba(45, 212, 191, .08);
+}
+.d4s-agent-mark .neuro-icon { color: var(--teal-bright); }
+.d4s-agent-brand strong { display: block; font-size: .96rem; letter-spacing: .01em; }
+.d4s-agent-brand small { display: block; margin-top: 2px; color: var(--text-muted); font-size: .72rem; }
+.d4s-agent-tools { display: flex; gap: 5px; }
+.d4s-agent-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(94, 234, 212, .15);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--text-secondary);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.d4s-agent-tools button:hover { color: var(--teal-bright); border-color: var(--border-glass-strong); }
+.d4s-agent-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  color: var(--text-muted);
+  font-size: .68rem;
+  border-bottom: 1px solid rgba(94, 234, 212, .08);
+}
+.d4s-agent-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 10px rgba(110, 231, 183, .7);
+}
+.d4s-agent-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 14px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(94, 234, 212, .28) transparent;
+}
+.d4s-agent-message {
+  max-width: 96%;
+  margin: 0 0 14px;
+  padding: 12px 13px;
+  border: 1px solid rgba(94, 234, 212, .12);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .035);
+}
+.d4s-agent-message.is-user {
+  margin-left: auto;
+  border-color: rgba(56, 189, 248, .2);
+  background: rgba(56, 189, 248, .075);
+}
+.d4s-agent-message-label {
+  margin-bottom: 6px;
+  color: var(--teal-bright);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.d4s-agent-message.is-user .d4s-agent-message-label { color: #7dd3fc; }
+.d4s-agent-message-text {
+  color: var(--text-secondary);
+  font-size: .86rem;
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+.d4s-agent-line { display: block; min-height: 1em; white-space: pre-wrap; }
+.d4s-agent-links, .d4s-agent-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+}
+.d4s-agent-links a,
+.d4s-agent-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid rgba(94, 234, 212, .22);
+  border-radius: 999px;
+  background: rgba(45, 212, 191, .07);
+  color: #bdfaf0;
+  font-size: .72rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.d4s-agent-links a:hover,
+.d4s-agent-suggestions button:hover { background: rgba(45, 212, 191, .16); border-color: var(--teal-bright); }
+.d4s-agent-loading { color: var(--text-muted); font-size: .82rem; }
+.d4s-agent-notice {
+  margin: 0;
+  padding: 7px 14px;
+  border-top: 1px solid rgba(94, 234, 212, .08);
+  color: var(--text-muted);
+  font-size: .72rem;
+}
+.d4s-agent-attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  border-top: 1px solid rgba(94, 234, 212, .08);
+  color: var(--text-secondary);
+  font-size: .73rem;
+}
+.d4s-agent-attachment span { display: flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.d4s-agent-attachment button { border: 0; background: transparent; color: var(--teal-bright); cursor: pointer; }
+.d4s-agent-composer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 12px;
+  border-top: 1px solid rgba(94, 234, 212, .14);
+  background: rgba(0, 0, 0, .16);
+}
+.d4s-agent-composer input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgba(94, 234, 212, .18);
+  border-radius: 12px;
+  outline: none;
+  background: rgba(255, 255, 255, .045);
+  color: var(--text-primary);
+  font-size: .84rem;
+}
+.d4s-agent-composer input:focus { border-color: var(--teal-bright); }
+.d4s-agent-tool-button, .d4s-agent-send {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 40px;
+  border: 1px solid rgba(94, 234, 212, .2);
+  border-radius: 11px;
+  background: rgba(45, 212, 191, .07);
+  color: var(--teal-bright);
+  cursor: pointer;
+}
+.d4s-agent-tool-button:disabled { opacity: .35; cursor: not-allowed; }
+.d4s-agent-send {
+  min-width: 56px;
+  padding: 0 11px;
+  background: rgba(45, 212, 191, .16);
+  font-size: .78rem;
+  font-weight: 800;
+}
+.d4s-agent-send:disabled { opacity: .38; cursor: not-allowed; }
+.d4s-agent-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 13px 10px;
+  color: var(--text-muted);
+  font-size: .61rem;
+}
+.d4s-agent-selection {
+  position: fixed;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-glass-strong);
+  border-radius: 999px;
+  background: #092129;
+  color: #d8fffa;
+  box-shadow: 0 8px 28px rgba(0,0,0,.4);
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+@media (max-width: 760px) {
+  .d4s-agent-panel {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: min(82dvh, 760px);
+    min-height: 330px;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+    resize: none;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .d4s-agent-fab {
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom) + 16px);
+    min-height: 50px;
+  }
+  .d4s-agent-footer { font-size: .58rem; }
+  .d4s-agent-composer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .d4s-agent-footer span:last-child { display: none; }
+  .d4s-agent-tools button { width: 31px; height: 31px; }
+  .d4s-agent-composer { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .d4s-agent-tool-button { min-width: 34px; }
+  .d4s-agent-send { min-width: 49px; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .d4s-agent-fab { transition: none; }
+}
