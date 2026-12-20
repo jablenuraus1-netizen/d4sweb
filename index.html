@@ -597,7 +597,7 @@
     const panel = document.querySelector('#agent-panel');
     // Keep the mobile chat panel above Android's on-screen keyboard.
     function syncAssistantViewport() {
-      if (!window.matchMedia('(max-width: 600px)').matches) {
+      if (!window.matchMedia('(max-width: 768px)').matches) {
         panel.style.removeProperty('--assistant-vv-height');
         panel.style.removeProperty('--assistant-vv-bottom');
         return;
@@ -648,6 +648,21 @@
       input.value = '';
       sendMessage(text);
     });
+    const composer = getInput();
+    function resizeComposer() {
+      if (!composer) return;
+      composer.style.height = 'auto';
+      composer.style.height = Math.min(composer.scrollHeight, 120) + 'px';
+      composer.style.overflowY = composer.scrollHeight > 120 ? 'auto' : 'hidden';
+    }
+    composer?.addEventListener('input', resizeComposer);
+    composer?.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.querySelector('#agent-form').requestSubmit();
+      }
+    });
+    resizeComposer();
     
     window.askAI = askAI;
     window.sendMessage = sendMessage;
