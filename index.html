@@ -17,7 +17,7 @@
     <style>
       #agent-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:#111;color:#f5d67b;font-size:24px;cursor:pointer;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:manipulation}
       #agent-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));background:#fff;color:#111;border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-      #qwen-download-controls{display:none!important;flex-direction:column;flex-direction:column;gap:9px;margin:10px 0;padding:13px;border:1px solid #e6d8a8;border-radius:14px;background:#fffdf5;color:#222}
+      #qwen-download-controls{display:none!important;flex-direction:column;gap:9px;margin:10px 0;padding:13px;border:1px solid #e6d8a8;border-radius:14px;background:#fffdf5;color:#222}
       #qwen-download-controls .qwen-model-title{font-weight:750;font-size:14px}
       #qwen-download-controls .qwen-model-help{font-size:12px;line-height:1.45;color:#555}
       #qwen-download-controls button{min-height:46px;padding:10px 14px;border:0;border-radius:11px;background:#171717;color:#f5d67b;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation}
@@ -63,7 +63,7 @@
       </div>
       <form id="agent-form">
         <button type="button" id="mic-btn" aria-label="Voice">🎤</button>
-        <input id="chat-input" placeholder="বাংলা বা English লিখুন" autocomplete="off">
+        <input id="chat-input" placeholder="Write Bangla or English" autocomplete="off">
         <button type="submit" id="agent-send">Send</button>
       </form>
     </section>
