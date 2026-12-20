@@ -62,10 +62,8 @@
     
     <script type="module">
     // ===== Settings =====
-    const isMobile = matchMedia('(pointer: coarse)').matches && innerWidth < 820;
-    const MODEL = isMobile
-      ? 'onnx-community/Qwen3-0.6B-ONNX'
-      : 'onnx-community/Qwen3-1.7B-ONNX';
+    const QWEN_REPO = 'Qwen/Qwen2.5-0.5B-Instruct-GGUF';
+    const QWEN_FILE = 'qwen2.5-0.5b-instruct-q4_0.gguf'; // 429 MB
     const WHISPER_MODEL = 'onnx-community/whisper-tiny'; // about 40 MB
     
     // Fill this from website content only. Never invent.
@@ -76,7 +74,7 @@
       { key: 'contact', words: ['contact', 'যোগাযোগ', 'phone', 'number', 'whatsapp'] }
     ];
     
-    let generator = null, modelLoading = null;
+    let qwenRuntime = null, modelLoading = null;
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
     let voiceLang = 'bn-BD';
@@ -152,32 +150,60 @@
         net?.effectiveType === '2g' || net?.effectiveType === 'slow-2g');
     }
     
-    // ===== Qwen background download, silent =====
+    // ===== Local Qwen GGUF via llama.cpp WebAssembly =====
+    function setQwenStatus(message) {
+      const box = document.querySelector('#agent-messages');
+      if (!box) return;
+      let status = document.querySelector('#qwen-status');
+      if (!status) {
+        status = document.createElement('div');
+        status.id = 'qwen-status';
+        status.className = 'agent-msg-ai';
+        status.setAttribute('role', 'status');
+        box.appendChild(status);
+      }
+      status.textContent = message;
+      box.scrollTop = box.scrollHeight;
+    }
+
     async function downloadModel(force = false) {
-      if (generator) return generator;
+      if (qwenRuntime) return qwenRuntime;
       if (modelLoading) return modelLoading;
-      if (!navigator.gpu || !canDownload(force)) return null;
+      if (!force || !canDownload(true)) return null;
       modelLoading = (async () => {
         try {
-          const adapter = await navigator.gpu.requestAdapter();
-          if (!adapter) { modelLoading = null; return null; }
-          const { pipeline } = await loadTransformers();
-          generator = await pipeline('text-generation', MODEL, {
-            device: 'webgpu',
-            dtype: adapter.features.has('shader-f16') ? 'q4f16' : 'q4',
-            progress_callback: () => {}
-          });
-          console.log('Qwen ready:', MODEL);
-          return generator;
+          setQwenStatus('Loading local Qwen model (429 MB). First download may take a few minutes…');
+          const [{ Wllama }, { default: WasmFromCDN }] = await Promise.all([
+            import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
+            import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
+          ]);
+          const runtime = new Wllama(WasmFromCDN, { allowOffline: true, parallelDownloads: 3 });
+          await runtime.loadModelFromHF(
+            { repo: QWEN_REPO, file: QWEN_FILE },
+            {
+              n_ctx: 2048,
+              n_threads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
+              progressCallback: ({ loaded, total }) => {
+                const pct = total ? Math.round((loaded / total) * 100) : 0;
+                const mb = (loaded / 1048576).toFixed(0);
+                const totalMb = total ? (total / 1048576).toFixed(0) : '429';
+                setQwenStatus('Downloading local Qwen GGUF: ' + pct + '% (' + mb + '/' + totalMb + ' MB)');
+              }
+            }
+          );
+          qwenRuntime = runtime;
+          setQwenStatus('Local Qwen ready. Model is cached in this browser.');
+          return qwenRuntime;
         } catch (e) {
-          console.log('Qwen download failed:', e);
+          console.error('Local Qwen GGUF failed:', e);
+          setQwenStatus('Local Qwen could not load. Check your connection or available memory, then try again.');
           modelLoading = null;
           return null;
         }
       })();
       return modelLoading;
     }
-    
+
     // ===== Whisper-tiny 40 MB background download, silent =====
     async function downloadWhisper(force = false) {
       if (transcriber) return transcriber;
@@ -209,7 +235,7 @@
     }
     
     function scheduleBackground() {
-      const start = async () => { await downloadWhisper(); await downloadModel(); };
+      const start = async () => { await downloadWhisper(); };
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 });
       else setTimeout(start, 3000);
     }
@@ -219,24 +245,25 @@
     // ===== Ask local Qwen =====
     async function askLocal(text) {
       try {
-        const gen = await Promise.race([
-          downloadModel(true),
-          new Promise(r => setTimeout(() => r(null), 90000))
-        ]);
-        if (!gen) return null;
-        const out = await gen([
-          { role: 'system', content: systemPrompt(text) },
-          { role: 'user', content: text }
-        ], { max_new_tokens: codeOnly ? 600 : 180, do_sample: false });
-        const generated = out[0].generated_text;
-        const answer = Array.isArray(generated) ? generated.at(-1).content : generated;
-        return String(answer).split('</' + 'think>').pop().trim() || null;
+        const runtime = await downloadModel(true);
+        if (!runtime) return null;
+        const out = await runtime.createChatCompletion({
+          messages: [
+            { role: 'system', content: systemPrompt(text) },
+            { role: 'user', content: text }
+          ],
+          max_tokens: codeOnly ? 600 : 180,
+          temperature: 0,
+          top_k: 40,
+          top_p: 0.9
+        });
+        return String(out.choices?.[0]?.message?.content || '').trim() || null;
       } catch (e) {
-        console.log('Local Qwen failed:', e);
+        console.error('Local Qwen inference failed:', e);
         return null;
       }
     }
-    
+
     // ===== Main ask: rules, then local Qwen =====
     async function askAI(text) {
       if (!codeOnly) {
