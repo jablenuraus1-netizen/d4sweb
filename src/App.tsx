@@ -22,7 +22,6 @@ import { BookingPage } from './components/BookingPage';
 import { Reveal } from './components/Reveal';
 import { TiltCard } from './components/TiltCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { D4SAgent } from './components/D4SAgent';
 import {
   BrainClusterNeuron,
   MinimalNeuroOverlay,
@@ -312,8 +311,6 @@ export function App() {
           <p className="footer-copy">© 2026 {SITE.brand}</p>
         </div>
       </footer>
-
-      <D4SAgent />
     </div>
   );
 }
