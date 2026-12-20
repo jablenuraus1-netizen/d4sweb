@@ -257,7 +257,7 @@ export function answerAgentQuery(
 
   if (pageText && /(file|document|attachment|uploaded|summarize|summary|csv|json)/.test(q)) {
     return {
-      text: 'I extracted this text locally from **' + 'the attached file or selected content' + '**. Here is the available excerpt (up to 1,400 characters):\\n\\n' + pageText.slice(0, 1400) + (pageText.length > 1400 ? '\\n\\nThe excerpt is truncated. This offline engine does not run a generative model over attachments.' : ''),
+      text: 'I extracted this text locally from **' + 'the attached file or selected content' + '**. Here is the available excerpt (up to 1,400 characters):\n\n' + pageText.slice(0, 1400) + (pageText.length > 1400 ? '\n\nThe excerpt is truncated. This offline engine does not run a generative model over attachments.' : ''),
     };
   }
 
