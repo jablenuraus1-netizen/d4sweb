@@ -5,15 +5,15 @@ import { SITE } from '../config';
 type ChatMessage = { id: number; role: 'user' | 'ai'; text: string };
 type ChatLanguage = 'bn-BD' | 'en-US';
 type SpeechRecognitionResultLike = { isFinal: boolean; 0: { transcript: string } };
-type SpeechRecognitionLike = {
+type D4SSpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: ArrayLike<SpeechRecognitionResultLike> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void;
 };
 declare global {
   interface Window {
     puter?: { ai?: { chat: (prompt: Array<{ role: string; content: string }>, options?: { model?: string }) => Promise<unknown> } };
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    SpeechRecognition?: new () => D4SSpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => D4SSpeechRecognitionLike;
   }
 }
 type TransformersModule = { pipeline: (task: string, model: string, options?: Record<string, unknown>) => Promise<any>; env: { useBrowserCache: boolean } };
@@ -92,7 +92,7 @@ async function loadWhisper(): Promise<any> {
   whisperPromise = (async () => {
     try {
       const { pipeline } = await loadTransformers();
-      const devices = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
+      const devices = (navigator as Navigator & { gpu?: unknown }).gpu ? ['webgpu', 'wasm'] : ['wasm'];
       for (const device of devices) {
         try {
           return await pipeline('automatic-speech-recognition', WHISPER_MODEL, { device, dtype: 'q8', progress_callback: () => undefined });
@@ -112,7 +112,7 @@ async function loadQwen(): Promise<any> {
     try {
       const { pipeline } = await loadTransformers();
       const model = isMobileDevice() ? MOBILE_MODEL : DESKTOP_MODEL;
-      const devices = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
+      const devices = (navigator as Navigator & { gpu?: unknown }).gpu ? ['webgpu', 'wasm'] : ['wasm'];
       for (const device of devices) {
         try {
           return await pipeline('text-generation', model, {
@@ -211,7 +211,7 @@ export function ChatWidget() {
   const [recording, setRecording] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([{ id: 1, role: 'ai', text: 'হ্যালো / Hello! D4S Platform-এ স্বাগতম। বাংলা, Banglish বা English-এ প্রশ্ন করুন।' }]);
   const nextId = useRef(2);
-  const recognition = useRef<SpeechRecognitionLike | null>(null);
+  const recognition = useRef<D4SSpeechRecognitionLike | null>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const audioChunks = useRef<Blob[]>([]);
   const fallbackStarting = useRef(false);
