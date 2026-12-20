@@ -245,9 +245,7 @@
       }
       const localAnswer = await askLocal(text);
       if (localAnswer) return localAnswer;
-      return detectLang(text) === 'bn'
-        ? 'মডেল এখনো ডাউনলোড হচ্ছে, একটু পরে আবার চেষ্টা করুন।'
-        : 'Model is still downloading, please try again in a moment.';
+      return 'Try after sometime';
     }
     
     // ===== Chat UI =====
