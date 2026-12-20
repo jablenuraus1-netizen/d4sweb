@@ -64,6 +64,7 @@ export function D4SAgent() {
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const historyMarkerRef = useRef(false);
 
   const SpeechRecognitionCtor = useMemo(() => {
     const speechWindow = window as SpeechWindow;
@@ -99,8 +100,18 @@ export function D4SAgent() {
       if (data?.type !== 'messages' || !Array.isArray(data.messages)) return;
       const incoming = data.messages.filter(safeMessage).slice(-80);
       if (incoming.length) setMessages((current) => {
-        const merged = new Map([...current, ...incoming].map((item) => [item.id, item]));
-        return Array.from(merged.values()).sort((a, b) => a.timestamp - b.timestamp).slice(-80);
+        const merged = new Map(current.map((item) => [item.id, item]));
+        let changed = false;
+        for (const item of incoming) {
+          const existing = merged.get(item.id);
+          if (!existing || JSON.stringify(existing) !== JSON.stringify(item)) {
+            merged.set(item.id, item);
+            changed = true;
+          }
+        }
+        return changed
+          ? Array.from(merged.values()).sort((a, b) => a.timestamp - b.timestamp).slice(-80)
+          : current;
       });
     };
     return () => {
@@ -171,13 +182,22 @@ export function D4SAgent() {
 
   useEffect(() => {
     if (!open) return;
-    const pushMarker = () => {
-      try { window.history.pushState({ d4sAgent: true }, '', window.location.href); } catch { /* no-op */ }
+    try {
+      window.history.pushState({ d4sAgent: true }, '', window.location.href);
+      historyMarkerRef.current = true;
+    } catch { /* browser history may be restricted */ }
+    const onPopState = () => {
+      historyMarkerRef.current = false;
+      setOpen(false);
     };
-    const onPopState = () => setOpen(false);
-    pushMarker();
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (historyMarkerRef.current) {
+        historyMarkerRef.current = false;
+        window.history.back();
+      }
+    };
   }, [open]);
 
   const addMessage = useCallback((message: AgentMessage) => {
