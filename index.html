@@ -444,8 +444,8 @@
         // Restore a previously saved model, but never trigger a surprise 339 MB download.
         const runtime = qwenRuntime || await restoreSavedQwenModel();
         if (!runtime) {
-          ensureQwenDownloadControls();
-          setQwenStatus('Qwen is not installed on this device yet. Tap Download model, then select the completed GGUF file.');
+          // Keep model setup and readiness details out of the visitor-facing chat.
+          // Never start a download automatically; local inference is optional.
           return null;
         }
         const messages = [
@@ -484,7 +484,7 @@
       }
       const localAnswer = await askLocal(text);
       if (localAnswer) return localAnswer;
-      return 'The local Qwen model is not ready. Open the assistant, download the model, and select the GGUF file to enable local AI.';
+      return 'I can’t process that request right now. Please try again later.';
     }
     
     // ===== Chat UI =====
