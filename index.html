@@ -60,7 +60,6 @@
       </form>
     </section>
     
-    <script src="https://js.puter.com/v2/"></script>
     <script type="module">
     // ===== Settings =====
     const isMobile = matchMedia('(pointer: coarse)').matches && innerWidth < 820;
@@ -81,7 +80,6 @@
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
     let voiceLang = 'bn-BD';
-    let puterDisabled = false;
     let busy = false;
     let codeOnly = false;
     let recognition = null;
@@ -239,41 +237,12 @@
       }
     }
     
-    // ===== Ask Puter directly, NO sign-in code =====
-    async function askPuter(text) {
-      if (puterDisabled || !window.puter?.ai?.chat) return null;
-      try {
-        const res = await Promise.race([
-          puter.ai.chat([
-            { role: 'system', content: systemPrompt(text) },
-            { role: 'user', content: text }
-          ], { model: 'gpt-5.4-nano' }),
-          new Promise(r => setTimeout(() => r(null), 120000))
-        ]);
-        if (!res) { puterDisabled = true; return null; }
-        const c = res?.message?.content;
-        if (typeof c === 'string' && c.trim()) return c.trim();
-        if (Array.isArray(c)) {
-          const answer = c.map(x => x.text || '').join('').trim();
-          if (answer) return answer;
-        }
-        puterDisabled = true;
-        return null;
-      } catch (e) {
-        console.log('Puter failed, using local Qwen:', e);
-        puterDisabled = true;
-        return null;
-      }
-    }
-    
-    // ===== Main ask: rules, then Puter, then Qwen =====
+    // ===== Main ask: rules, then local Qwen =====
     async function askAI(text) {
       if (!codeOnly) {
         const ruleAnswer = askRules(text);
         if (ruleAnswer) return ruleAnswer;
       }
-      const puterAnswer = await askPuter(text);
-      if (puterAnswer) return puterAnswer;
       const localAnswer = await askLocal(text);
       if (localAnswer) return localAnswer;
       return detectLang(text) === 'bn'
