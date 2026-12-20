@@ -9,13 +9,8 @@ type D4SSpeechRecognitionLike = {
   lang: string; interimResults: boolean; onresult: ((event: { results: ArrayLike<SpeechRecognitionResultLike> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void;
 };
-declare global {
-  interface Window {
-    puter?: { ai?: { chat: (prompt: Array<{ role: string; content: string }>, options?: { model?: string }) => Promise<unknown> } };
-    SpeechRecognition?: new () => D4SSpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => D4SSpeechRecognitionLike;
-  }
-}
+type AgentWindow = Window & { puter?: { ai?: { chat: (prompt: Array<{ role: string; content: string }>, options?: { model?: string }) => Promise<unknown> } }; SpeechRecognition?: new () => D4SSpeechRecognitionLike; webkitSpeechRecognition?: new () => D4SSpeechRecognitionLike };
+function agentWindow(): AgentWindow { return window as AgentWindow; }
 type TransformersModule = { pipeline: (task: string, model: string, options?: Record<string, unknown>) => Promise<any>; env: { useBrowserCache: boolean } };
 
 const MOBILE_MODEL = 'onnx-community/Qwen3-0.6B-ONNX';
@@ -136,13 +131,13 @@ function scheduleModelDownloads(): void {
   else window.setTimeout(() => { if (document.visibilityState === 'visible') void start(); }, 8000);
 }
 function loadPuterScript(): Promise<void> {
-  if (window.puter?.ai?.chat) return Promise.resolve();
+  if (agentWindow().puter?.ai?.chat) return Promise.resolve();
   if (puterPromise) return puterPromise;
   puterPromise = new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'https://js.puter.com/v2/';
     script.async = true;
-    script.onload = () => window.puter?.ai?.chat ? resolve() : reject(new Error('Puter unavailable'));
+    script.onload = () => agentWindow().puter?.ai?.chat ? resolve() : reject(new Error('Puter unavailable'));
     script.onerror = () => reject(new Error('Puter load failed'));
     document.head.appendChild(script);
   }).catch((error) => { puterDisabled = true; throw error; });
@@ -162,10 +157,10 @@ async function askPuter(question: string): Promise<string | null> {
   if (puterDisabled) return null;
   try {
     await loadPuterScript();
-    if (!window.puter?.ai?.chat) { puterDisabled = true; return null; }
+    if (!agentWindow().puter?.ai?.chat) { puterDisabled = true; return null; }
     const system = 'You are the concise D4S Platform website assistant. Reply in the same language and script style as the visitor. Use only the verified website information below. Never invent prices, phone numbers, addresses, guarantees, or features. If information is not listed, say you do not have it. Pricing: no fixed prices are published; recommend the free consultation.\n' + JSON.stringify(SITE_INFO);
     const response = await Promise.race([
-      window.puter.ai.chat([{ role: 'system', content: system }, { role: 'user', content: question }], { model: 'gpt-5.4-nano' }),
+      agentWindow().puter.ai.chat([{ role: 'system', content: system }, { role: 'user', content: question }], { model: 'gpt-5.4-nano' }),
       new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 45000)),
     ]);
     if (!response) { puterDisabled = true; return null; }
@@ -284,7 +279,7 @@ export function ChatWidget() {
   };
   const toggleMic = () => {
     if (recording) { stopRecording(); return; }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition = agentWindow().SpeechRecognition || agentWindow().webkitSpeechRecognition;
     if (!SpeechRecognition) { void startWhisperRecording(); return; }
     try {
       const rec = new SpeechRecognition();
