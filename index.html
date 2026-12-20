@@ -51,18 +51,15 @@
       <div class="agent-head">
         <strong>AI Assistant</strong>
         <div>
-          <button type="button" class="agent-lang active" data-lang="bn-BD">BN</button>
-          <button type="button" class="agent-lang" data-lang="en-US">EN</button>
-          <button type="button" id="code-btn" aria-pressed="false" title="Code only mode">&lt;/&gt;</button>
           <button type="button" id="agent-close" aria-label="Close chat">×</button>
         </div>
       </div>
       <div id="agent-messages">
-        <div class="agent-msg-ai">হ্যালো / Hello. Ask me in Bangla or English.</div>
+        <div class="agent-msg-ai">Hello. How can I help?</div>
       </div>
       <form id="agent-form">
         <button type="button" id="mic-btn" aria-label="Voice">🎤</button>
-        <input id="chat-input" placeholder="বাংলা বা English লিখুন" autocomplete="off">
+        <input id="chat-input" placeholder="Write a message in English or Bangla" autocomplete="off">
         <button type="submit" id="agent-send">Send</button>
       </form>
     </section>
@@ -84,7 +81,7 @@
     let qwenRuntime = null, modelLoading = null, qwenRestorePromise = null, qwenAutoDownloadPromise = null;
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
-    let voiceLang = 'bn-BD';
+    let voiceLang = 'en-US';
     let busy = false;
     let codeOnly = false;
     // Keep a bounded, per-tab conversation so local GGUF inference has context.
@@ -161,6 +158,10 @@
     
     // ===== Local Qwen GGUF via llama.cpp WebAssembly =====
     function setQwenStatus(message) {
+      if (/^Local Qwen ready\\b/.test(message)) {
+        document.querySelector('#qwen-status')?.remove();
+        return;
+      }
       const box = document.querySelector('#agent-messages');
       if (!box) return;
       let status = document.querySelector('#qwen-status');
@@ -213,7 +214,6 @@
       });
       controls.append(title, help, download, choose, picker);
       box.insertBefore(controls, box.firstChild);
-      restoreSavedQwenModel();
     }
 
     const QWEN_DB_NAME = 'd4s-local-models';
@@ -274,6 +274,11 @@
         }
       })();
       return qwenRestorePromise;
+    }
+
+    async function prepareQwenAssistant() {
+      const runtime = qwenRuntime || await restoreSavedQwenModel();
+      if (!runtime) ensureQwenDownloadControls();
     }
 
     async function downloadAndSaveQwenModel() {
@@ -351,9 +356,7 @@
             n_threads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1))
           });
           qwenRuntime = runtime;
-          setQwenStatus(savedForReuse
-            ? 'Local Qwen ready. Your model is saved on this device and will be reused on future visits.'
-            : 'Local Qwen ready for this visit. Browser storage was unavailable, so select the GGUF again next time.');
+          document.querySelector('#qwen-status')?.remove();
           return qwenRuntime;
         } catch (e) {
           console.error('Local Qwen GGUF load failed:', e);
@@ -587,23 +590,12 @@
     document.querySelector('#agent-toggle').addEventListener('click', () => {
       panel.classList.toggle('open');
       if (panel.classList.contains('open')) {
-        ensureQwenDownloadControls();
+        prepareQwenAssistant();
         getInput()?.focus();
       }
     });
     document.querySelector('#agent-close').addEventListener('click', () => {
       panel.classList.remove('open');
-    });
-    document.querySelectorAll('.agent-lang').forEach(btn => {
-      btn.addEventListener('click', () => setVoiceLang(btn.dataset.lang));
-    });
-    const codeBtn = document.querySelector('#code-btn');
-    codeBtn.addEventListener('click', () => {
-      codeOnly = !codeOnly;
-      codeBtn.classList.toggle('active', codeOnly);
-      codeBtn.setAttribute('aria-pressed', String(codeOnly));
-      updatePlaceholder();
-      getInput()?.focus();
     });
     document.querySelector('#mic-btn').addEventListener('click', startVoice);
     document.querySelector('#agent-form').addEventListener('submit', e => {
