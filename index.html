@@ -232,8 +232,8 @@
         link.remove();
         localStorage.setItem(QWEN_DOWNLOAD_FLAG, '1');
         setQwenStatus(IS_ANDROID
-          ? 'Download request sent to Android. Check Chrome ⋮ → Downloads. If nothing appears, tap Download model above; keep Chrome open until the download starts.'
-          : 'Model download handed to your browser. It can continue in the browser Downloads manager after this tab closes. When complete, return here and select the downloaded GGUF file.');
+          ? 'Download started through Android. Check Chrome ⋮ → Downloads. When it finishes, select the GGUF file here.'
+          : 'Download started through your browser. Check Downloads; when complete, return here and select the GGUF file.');
       } catch (e) {
         setQwenStatus('Automatic download was blocked. Tap Download model, then select the completed GGUF file here.');
       }
@@ -280,11 +280,6 @@
       return null;
     }
 
-    function scheduleQwenNativeDownload() {
-      ensureQwenDownloadControls();
-      startNativeModelDownload(false);
-    }
-
     // ===== Whisper-tiny 40 MB background download, silent =====
     async function downloadWhisper(force = false) {
       if (transcriber) return transcriber;
@@ -320,8 +315,9 @@
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 });
       else setTimeout(start, 3000);
     }
-    if (document.readyState === 'complete') { scheduleBackground(); setTimeout(scheduleQwenNativeDownload, 1200); }
-    else window.addEventListener('load', () => { scheduleBackground(); setTimeout(scheduleQwenNativeDownload, 1200); });
+    // Qwen is never downloaded automatically. The user starts it with the Download model button.
+    if (document.readyState === 'complete') scheduleBackground();
+    else window.addEventListener('load', scheduleBackground);
     
     // ===== Ask local Qwen =====
     async function askLocal(text) {
@@ -481,7 +477,10 @@
     const panel = document.querySelector('#agent-panel');
     document.querySelector('#agent-toggle').addEventListener('click', () => {
       panel.classList.toggle('open');
-      if (panel.classList.contains('open')) getInput()?.focus();
+      if (panel.classList.contains('open')) {
+        ensureQwenDownloadControls();
+        getInput()?.focus();
+      }
     });
     document.querySelector('#agent-close').addEventListener('click', () => {
       panel.classList.remove('open');
