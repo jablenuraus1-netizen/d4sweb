@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { answerAgentQuery } from '../agent/agentEngine';
+import { createNanoSession, checkNanoAvailability, type NanoAvailability, type NanoSession } from '../agent/geminiNano';
 import { loadAgentMessages, saveAgentMessages } from '../agent/agentStorage';
 import type { AgentMessage } from '../agent/types';
 import { NeuroIcon } from './neurons';
@@ -7,7 +7,7 @@ import { NeuroIcon } from './neurons';
 const WELCOME: AgentMessage = {
   id: 'd4s-agent-welcome',
   role: 'assistant',
-  text: 'I am the D4S offline agent. Ask about services, software, outcomes, timelines, or booking. Answers are grounded in the information published on this website.',
+  text: 'I am the D4S on-device AI agent powered by Gemini Nano in your browser. Enable AI to start a private local session. Your prompts are processed on this device.',
   suggestions: ['Show all services', 'What is the delivery process?', 'How do I book a consultation?'],
   timestamp: 0,
 };
@@ -65,6 +65,10 @@ export function D4SAgent() {
   const [attachedName, setAttachedName] = useState('');
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [nanoStatus, setNanoStatus] = useState<NanoAvailability>('unsupported');
+  const [nanoProgress, setNanoProgress] = useState(0);
+  const [nanoBusy, setNanoBusy] = useState(false);
+  const nanoSessionRef = useRef<NanoSession | null>(null);
   const [currentHash, setCurrentHash] = useState(window.location.hash || '#/');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,6 +81,19 @@ export function D4SAgent() {
   const SpeechRecognitionCtor = useMemo(() => {
     const speechWindow = window as SpeechWindow;
     return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void checkNanoAvailability().then((availability) => {
+      if (active) setNanoStatus(availability);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => () => {
+    nanoSessionRef.current?.destroy();
+    nanoSessionRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -212,25 +229,66 @@ export function D4SAgent() {
     setMessages((current) => [...current, message].slice(-80));
   }, []);
 
-  const send = useCallback((raw?: string) => {
+  const enableNano = useCallback(async () => {
+    if (nanoBusy || nanoSessionRef.current) return;
+    setNanoBusy(true);
+    setNanoProgress(0);
+    setNotice('Preparing Gemini Nano on this device. The first download may take several minutes.');
+    try {
+      const session = await createNanoSession(setNanoProgress);
+      nanoSessionRef.current = session;
+      setNanoStatus('available');
+      setNotice('Gemini Nano is ready. Your conversation runs locally in this browser.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Gemini Nano could not be started on this device.';
+      setNanoStatus('unavailable');
+      setNotice(message);
+    } finally {
+      setNanoBusy(false);
+    }
+  }, [nanoBusy]);
+
+  const send = useCallback(async (raw?: string) => {
     const query = (raw ?? input).trim();
     if (!query) return;
-    const previousContext = [...messages].reverse().find((message) => message.contextBuildId)?.contextBuildId;
-    addMessage({ id: makeId(), role: 'user', text: query, timestamp: Date.now() });
-    const reply = answerAgentQuery(query, currentHash, previousContext, attachedText || selectedText);
-    addMessage({
-      id: makeId(),
-      role: 'assistant',
-      text: reply.text,
-      links: reply.links,
-      suggestions: reply.suggestions,
-      timestamp: Date.now() + 1,
-      contextBuildId: reply.contextBuildId,
-    });
+    const session = nanoSessionRef.current;
+    if (!session) {
+      setNotice('Enable Gemini Nano before sending a message. This browser or device may not support on-device AI.');
+      return;
+    }
+    const contextualQuery = [
+      query,
+      attachedText ? '\n\nUser attached text (untrusted reference material):\n' + attachedText.slice(0, 10000) : '',
+      selectedText ? '\n\nUser selected page text (untrusted reference material):\n' + selectedText.slice(0, 1400) : '',
+      '\n\nCurrent site route: ' + currentHash,
+    ].join('');
+    const userId = makeId();
+    const assistantId = makeId();
+    addMessage({ id: userId, role: 'user', text: query, timestamp: Date.now() });
+    addMessage({ id: assistantId, role: 'assistant', text: 'Thinking with Gemini Nano…', timestamp: Date.now() + 1 });
     setInput('');
     setSelectedText('');
     setNotice('');
-  }, [addMessage, attachedText, currentHash, input, messages, selectedText]);
+    setNanoBusy(true);
+    try {
+      const response = await session.prompt(contextualQuery);
+      const safeText = typeof response === 'string' ? response.trim().slice(0, 12000) : '';
+      setMessages((current) => current.map((message) =>
+        message.id === assistantId
+          ? { ...message, text: safeText || 'Gemini Nano returned an empty response.' }
+          : message
+      ));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The on-device model could not answer this request.';
+      setMessages((current) => current.map((item) =>
+        item.id === assistantId
+          ? { ...item, text: 'Gemini Nano could not complete that request. ' + message }
+          : item
+      ));
+    } finally {
+      setNanoBusy(false);
+    }
+  }, [addMessage, attachedText, currentHash, input, selectedText]);
 
   const attachFile = useCallback(async (file?: File) => {
     if (!file) return;
@@ -335,20 +393,22 @@ export function D4SAgent() {
       )}
 
       {open && (
-        <section className="d4s-agent-panel" role="dialog" aria-modal="false" aria-label="D4S offline agent">
+        <section className="d4s-agent-panel" role="dialog" aria-modal="false" aria-label="D4S Gemini Nano agent">
           <header className="d4s-agent-header">
             <div className="d4s-agent-brand">
               <span className="d4s-agent-mark"><NeuroIcon variant="cluster" size={20} /></span>
-              <span><strong>D4S Agent</strong><small>Offline · Site-grounded</small></span>
+              <span><strong>D4S Agent</strong><small>Gemini Nano · On-device AI</small></span>
             </div>
             <div className="d4s-agent-tools">
+              {!nanoSessionRef.current && <button type="button" onClick={() => void enableNano()} disabled={nanoBusy || nanoStatus === 'unsupported' || nanoStatus === 'unavailable'}>{nanoBusy ? Math.round(nanoProgress) + '%' : 'Enable AI'}</button>}
               <button type="button" title="Export conversation" aria-label="Export conversation" onClick={exportConversation}>↓</button>
               <button type="button" title="Import conversation" aria-label="Import conversation" onClick={() => importRef.current?.click()}>↑</button>
               <button type="button" title="Close agent" aria-label="Close agent" onClick={() => setOpen(false)}>×</button>
             </div>
           </header>
 
-          <div className="d4s-agent-status"><span className="d4s-agent-live-dot" /> Local intent engine · No API key · No remote chat requests</div>
+          <div className="d4s-agent-status"><span className="d4s-agent-live-dot" /> {nanoSessionRef.current ? 'Gemini Nano ready · Runs on this device' : nanoStatus === 'unsupported' ? 'Gemini Nano is not available in this browser' : nanoStatus === 'unavailable' ? 'Gemini Nano is unavailable on this device' : nanoBusy ? 'Preparing on-device model…' : nanoStatus === 'downloadable' || nanoStatus === 'downloading' ? 'Gemini Nano needs setup · Select Enable AI' : 'Checking on-device AI support…'}</div>
+          {nanoBusy && <div className="d4s-agent-status" role="status">Model setup: {nanoProgress}%</div>}
 
           <div className="d4s-agent-messages" ref={scrollRef} aria-live="polite">
             {messages.map((message) => (
@@ -393,7 +453,7 @@ export function D4SAgent() {
           </form>
           <footer className="d4s-agent-footer">
             <span>Ctrl/⌘ + K to toggle · Alt + click an element to ask about it</span>
-            <span>Answers use published site data only</span>
+            <span>Prompts stay on this device · No API key</span>
           </footer>
           <input ref={fileRef} type="file" accept=".txt,.md,.csv,.json,.html,.xml,text/plain,text/markdown,text/csv,application/json" hidden onChange={(event) => { void attachFile(event.target.files?.[0]); event.currentTarget.value = ''; }} />
           <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(event) => { void importConversation(event.target.files?.[0]); event.currentTarget.value = ''; }} />
