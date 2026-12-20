@@ -338,11 +338,10 @@
       if (qwenRuntime) return qwenRuntime;
       if (modelLoading) return modelLoading;
       modelLoading = (async () => {
-        let savedForReuse = !saveForNextTime;
         try {
           if (saveForNextTime) {
             setQwenStatus('Saving your selected model on this device for future visits…');
-            try { await saveQwenFileForReuse(file); savedForReuse = true; }
+            try { await saveQwenFileForReuse(file); }
             catch (storageError) { console.warn('Could not persist Qwen model:', storageError); }
           }
           setQwenStatus('Loading selected local GGUF into the AI runtime. Keep this tab open until it is ready…');
