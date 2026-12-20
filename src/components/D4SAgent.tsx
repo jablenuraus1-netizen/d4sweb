@@ -357,7 +357,7 @@ export function D4SAgent() {
                 <div className="d4s-agent-message-text">{renderAgentText(message.text)}</div>
                 {message.links?.length ? (
                   <div className="d4s-agent-links">
-                    {message.links.filter((link) => link && typeof link.label === 'string' && isSafeAgentHref(link.href)).map((link) => <a key={link.href + link.label} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+                    {message.links.filter((link) => link && typeof link.label === 'string' && isSafeAgentHref(link.href)).map((link) => <button key={link.href + link.label} type="button" onClick={() => { window.location.hash = link.href.slice(1); }}>{link.label} <span aria-hidden="true">↗</span></button>)}
                   </div>
                 ) : null}
                 {message.suggestions?.length ? (
