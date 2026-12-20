@@ -166,42 +166,100 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    async function downloadModel(force = false) {
+    const QWEN_DOWNLOAD_URL = 'https://huggingface.co/' + QWEN_REPO + '/resolve/main/' + QWEN_FILE + '?download=true';
+    const QWEN_DOWNLOAD_FLAG = 'd4s-qwen-native-download-started-v1';
+
+    function ensureQwenDownloadControls() {
+      const box = document.querySelector('#agent-messages');
+      if (!box || document.querySelector('#qwen-download-controls')) return;
+      const controls = document.createElement('div');
+      controls.id = 'qwen-download-controls';
+      controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;';
+      const download = document.createElement('button');
+      download.type = 'button';
+      download.textContent = 'Download model file';
+      download.addEventListener('click', () => startNativeModelDownload(true));
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.textContent = 'Select downloaded GGUF';
+      choose.addEventListener('click', () => picker.click());
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = '.gguf,application/octet-stream';
+      picker.hidden = true;
+      picker.addEventListener('change', async () => {
+        const file = picker.files && picker.files[0];
+        if (file) await loadLocalQwenFile(file);
+        picker.value = '';
+      });
+      controls.append(download, choose, picker);
+      box.appendChild(controls);
+    }
+
+    function startNativeModelDownload(force = false) {
+      ensureQwenDownloadControls();
+      try {
+        if (!force && localStorage.getItem(QWEN_DOWNLOAD_FLAG) === '1') {
+          setQwenStatus('If the model download finished in your browser Downloads, select the GGUF file below. If it did not start or was interrupted, click Download model file.');
+          return;
+        }
+        const link = document.createElement('a');
+        link.href = QWEN_DOWNLOAD_URL;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        localStorage.setItem(QWEN_DOWNLOAD_FLAG, '1');
+        setQwenStatus('Model download handed to your browser. It can continue in the browser Downloads manager after this tab closes. When complete, return here and select the downloaded GGUF file.');
+      } catch (e) {
+        setQwenStatus('Automatic download was blocked. Click Download model file, then select the completed GGUF file here.');
+      }
+    }
+
+    async function loadLocalQwenFile(file) {
+      if (!file.name.toLowerCase().endsWith('.gguf')) {
+        setQwenStatus('Please select the Qwen .gguf model file.');
+        return null;
+      }
       if (qwenRuntime) return qwenRuntime;
       if (modelLoading) return modelLoading;
-      if (!force || !canDownload(true)) return null;
       modelLoading = (async () => {
         try {
-          setQwenStatus('Loading local Qwen Q2_K model (about 339 MB). First download may take a few minutes…');
+          setQwenStatus('Loading selected local GGUF into the AI runtime. Keep this tab open until it is ready…');
           const [{ Wllama }, { default: WasmFromCDN }] = await Promise.all([
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
           ]);
-          const runtime = new Wllama(WasmFromCDN, { allowOffline: true, parallelDownloads: 3 });
-          await runtime.loadModelFromHF(
-            { repo: QWEN_REPO, file: QWEN_FILE },
-            {
-              n_ctx: 2048,
-              n_threads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)),
-              progressCallback: ({ loaded, total }) => {
-                const pct = total ? Math.round((loaded / total) * 100) : 0;
-                const mb = (loaded / 1048576).toFixed(0);
-                const totalMb = total ? (total / 1048576).toFixed(0) : '339';
-                setQwenStatus('Downloading local Qwen GGUF: ' + pct + '% (' + mb + '/' + totalMb + ' MB)');
-              }
-            }
-          );
+          const runtime = new Wllama(WasmFromCDN, { allowOffline: true });
+          await runtime.loadModel([file], {
+            n_ctx: 2048,
+            n_threads: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1))
+          });
           qwenRuntime = runtime;
-          setQwenStatus('Local Qwen ready. Model is cached in this browser.');
+          setQwenStatus('Local Qwen ready. The model was loaded from your downloaded file.');
           return qwenRuntime;
         } catch (e) {
-          console.error('Local Qwen GGUF failed:', e);
-          setQwenStatus('Local Qwen could not load. Check your connection or available memory, then try again.');
+          console.error('Local Qwen GGUF load failed:', e);
+          setQwenStatus('Could not load that GGUF file. Confirm it is the complete Qwen model, then select it again.');
           modelLoading = null;
           return null;
         }
       })();
       return modelLoading;
+    }
+
+    async function downloadModel(force = false) {
+      if (qwenRuntime) return qwenRuntime;
+      ensureQwenDownloadControls();
+      setQwenStatus('Download the model file using the browser Downloads manager, then select the completed GGUF file below. The browser-managed download can continue after this tab closes.');
+      return null;
+    }
+
+    function scheduleQwenNativeDownload() {
+      ensureQwenDownloadControls();
+      startNativeModelDownload(false);
     }
 
     // ===== Whisper-tiny 40 MB background download, silent =====
@@ -239,8 +297,8 @@
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 });
       else setTimeout(start, 3000);
     }
-    if (document.readyState === 'complete') scheduleBackground();
-    else window.addEventListener('load', scheduleBackground);
+    if (document.readyState === 'complete') { scheduleBackground(); setTimeout(scheduleQwenNativeDownload, 1200); }
+    else window.addEventListener('load', () => { scheduleBackground(); setTimeout(scheduleQwenNativeDownload, 1200); });
     
     // ===== Ask local Qwen =====
     async function askLocal(text) {
