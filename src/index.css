@@ -3067,6 +3067,7 @@ textarea {
     bottom: calc(env(safe-area-inset-bottom) + 16px);
     min-height: 50px;
   }
+  .d4s-agent-fab.is-open { bottom: calc(min(82dvh, 760px) + 10px); }
   .d4s-agent-footer { font-size: .58rem; }
   .d4s-agent-composer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 }
