@@ -13,6 +13,7 @@ import {
   resolveOutcome,
 } from './data';
 import { SITE } from './config';
+import { ChatWidget } from './components/ChatWidget';
 import { clearStoredRecord, sanitizeBookingTopic } from './lib/formSubmit';
 import { D4SMark } from './components/D4SMark';
 import { HeroVisual } from './components/HeroVisual';
@@ -311,6 +312,7 @@ export function App() {
           <p className="footer-copy">© 2026 {SITE.brand}</p>
         </div>
       </footer>
+      <ChatWidget />
     </div>
   );
 }
