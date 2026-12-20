@@ -87,6 +87,8 @@
     let voiceLang = 'bn-BD';
     let busy = false;
     let codeOnly = false;
+    let lastSubmission = { text: '', at: 0 };
+    let voiceFinalHandled = false;
     let recognition = null;
     let manualStop = false;
     
@@ -96,14 +98,26 @@
       if (/\b(dam|koto|chai|lagbe|kivabe|ase|nai|hobe)\b/i.test(text)) return 'banglish';
       return 'en';
     }
+    function isGreeting(text) {
+      return /^(?:hi|hello|hey|salam|assalamu\s+alaikum|আসসালামু\s+আলাইকুম|হ্যালো|হাই)[!.,?\s।]*$/iu.test(String(text || '').trim());
+    }
+    function isCodeRequest(text) {
+      return /\b(write|show|generate|create|make|give|build|debug|fix|explain)\b.{0,45}\b(code|script|program|function|python|javascript|typescript|html|css|sql|regex)\b|\b(code|script|programming|python|javascript|typescript)\b/i.test(String(text || ''));
+    }
+    function greetingReply(text) {
+      const lang = detectLang(text);
+      if (lang === 'bn') return 'হ্যালো! D4S AI Assistant-এ স্বাগতম। কীভাবে সাহায্য করতে পারি?';
+      if (lang === 'banglish') return 'Hello! D4S AI Assistant-e welcome. Ki bhabe help korte pari?';
+      return 'Hello! Welcome to D4S. How can I help you?';
+    }
     function systemPrompt(text) {
       const lang = detectLang(text);
       const name = lang === 'bn' ? 'Bangla'
         : lang === 'banglish' ? 'Banglish (Bangla in English letters)' : 'English';
-      if (codeOnly) {
-        return `Return ONLY one fenced code block. No prose before or after. Code comments in ${name}. If no code is possible, return one code block with a short comment in ${name}. Never invent price, phone, or address. /no_think`;
-      }
-      return `Answer short and helpful. Reply in ${name}. Never invent price, phone, or address. /no_think`;
+      const base = `You are a helpful, conversational D4S website assistant. Reply naturally in ${name}. Treat ordinary messages as conversation, not programming requests. Never write code, examples, or a Hello World program unless the user explicitly asks for code or programming help. For greetings, reply with a brief natural greeting. Keep answers concise. Never invent price, phone, or address. /no_think`;
+      return codeOnly && isCodeRequest(text)
+        ? base + ' The visitor explicitly enabled code mode and requested programming help: return one fenced code block only.'
+        : base;
     }
     function askRules(text) {
       const t = text.toLowerCase();
@@ -118,10 +132,16 @@
       const match = String(answer).match(/```[\w-]*\n?([\s\S]*?)```/);
       return (match ? match[1] : String(answer)).trim();
     }
-    function renderAnswer(el, answer) {
+    function renderAnswer(el, answer, allowCode = false) {
       el.textContent = '';
-      if (!codeOnly) { el.textContent = answer; return; }
-      const code = extractCode(answer);
+      const match = allowCode
+        ? String(answer).match(/^```[\w-]*\s*\n([\s\S]*?)\n?```\s*$/)
+        : null;
+      if (!match) {
+        el.textContent = String(answer || '');
+        return;
+      }
+      const code = match[1].trimEnd();
       const pre = document.createElement('pre');
       const codeEl = document.createElement('code');
       codeEl.textContent = code;
@@ -135,7 +155,7 @@
           await navigator.clipboard.writeText(code);
           copyBtn.textContent = 'Copied';
           setTimeout(() => copyBtn.textContent = 'Copy', 1500);
-        } catch (e) {
+        } catch {
           copyBtn.textContent = 'Copy failed';
         }
       });
@@ -433,13 +453,14 @@
 
     // ===== Main ask: rules, then local Qwen =====
     async function askAI(text) {
+      if (isGreeting(text)) return greetingReply(text);
       if (!codeOnly) {
         const ruleAnswer = askRules(text);
         if (ruleAnswer) return ruleAnswer;
       }
       const localAnswer = await askLocal(text);
       if (localAnswer) return localAnswer;
-      return 'Try after sometime';
+      return 'Try again in a moment; the local model is not ready yet.';
     }
     
     // ===== Chat UI =====
@@ -456,12 +477,15 @@
     async function sendMessage(text) {
       text = String(text || '').trim();
       if (!text || busy) return;
+      const now = Date.now();
+      if (text.toLocaleLowerCase() === lastSubmission.text && now - lastSubmission.at < 900) return;
+      lastSubmission = { text: text.toLocaleLowerCase(), at: now };
       busy = true;
       addMsg('user', text);
       const typing = addMsg('ai', '...');
       try {
         const answer = await askAI(text);
-        renderAnswer(typing, answer);
+        renderAnswer(typing, answer, !isGreeting(text) && (codeOnly || isCodeRequest(text)));
       } catch (e) {
         typing.textContent = 'Sorry, something went wrong. Please try again.';
       } finally {
@@ -503,11 +527,15 @@
       recognition = rec;
       rec.lang = voiceLang;
       rec.interimResults = true;
+      voiceFinalHandled = false;
       rec.onresult = e => {
         const text = [...e.results].map(r => r[0].transcript).join('');
         const input = getInput();
         if (input) input.value = text;
-        if (e.results[e.results.length - 1].isFinal) handleVoiceText(text);
+        if (e.results[e.results.length - 1].isFinal && !voiceFinalHandled) {
+          voiceFinalHandled = true;
+          handleVoiceText(text);
+        }
       };
       rec.onerror = e => {
         recognition = null;
