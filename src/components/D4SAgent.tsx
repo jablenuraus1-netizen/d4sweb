@@ -408,7 +408,7 @@ export function D4SAgent() {
           </header>
 
           <div className="d4s-agent-status"><span className="d4s-agent-live-dot" /> {nanoSessionRef.current ? 'Gemini Nano ready · Runs on this device' : nanoStatus === 'unsupported' ? 'Gemini Nano is not available in this browser' : nanoStatus === 'unavailable' ? 'Gemini Nano is unavailable on this device' : nanoBusy ? 'Preparing on-device model…' : nanoStatus === 'downloadable' || nanoStatus === 'downloading' ? 'Gemini Nano needs setup · Select Enable AI' : 'Checking on-device AI support…'}</div>
-          {nanoBusy && <div className="d4s-agent-status" role="status">Model setup: {nanoProgress}%</div>
+          {nanoBusy && <div className="d4s-agent-status" role="status">Model setup: {nanoProgress}%</div>}
 
           <div className="d4s-agent-messages" ref={scrollRef} aria-live="polite">
             {messages.map((message) => (
