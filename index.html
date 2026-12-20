@@ -62,8 +62,8 @@
     
     <script type="module">
     // ===== Settings =====
-    const QWEN_REPO = 'Qwen/Qwen2.5-0.5B-Instruct-GGUF';
-    const QWEN_FILE = 'qwen2.5-0.5b-instruct-q4_0.gguf'; // 429 MB
+    const QWEN_REPO = 'tensorblock/Qwen2.5-0.5B-Instruct-GGUF';
+    const QWEN_FILE = 'Qwen2.5-0.5B-Instruct-Q2_K.gguf'; // about 339 MB
     const WHISPER_MODEL = 'onnx-community/whisper-tiny'; // about 40 MB
     
     // Fill this from website content only. Never invent.
@@ -172,7 +172,7 @@
       if (!force || !canDownload(true)) return null;
       modelLoading = (async () => {
         try {
-          setQwenStatus('Loading local Qwen model (429 MB). First download may take a few minutes…');
+          setQwenStatus('Loading local Qwen Q2_K model (about 339 MB). First download may take a few minutes…');
           const [{ Wllama }, { default: WasmFromCDN }] = await Promise.all([
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
@@ -186,7 +186,7 @@
               progressCallback: ({ loaded, total }) => {
                 const pct = total ? Math.round((loaded / total) * 100) : 0;
                 const mb = (loaded / 1048576).toFixed(0);
-                const totalMb = total ? (total / 1048576).toFixed(0) : '429';
+                const totalMb = total ? (total / 1048576).toFixed(0) : '339';
                 setQwenStatus('Downloading local Qwen GGUF: ' + pct + '% (' + mb + '/' + totalMb + ' MB)');
               }
             }
