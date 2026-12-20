@@ -2774,3 +2774,10 @@ textarea {
     padding-bottom: 48px;
   }
 }
+
+
+/* Keep keyboard focus visible on navigation and interactive controls. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--teal-bright);
+  outline-offset: 3px;
+}
