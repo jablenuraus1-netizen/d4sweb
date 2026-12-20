@@ -13,5 +13,429 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+
+    <style>
+      #agent-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:#111;color:#f5d67b;font-size:24px;cursor:pointer;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+      #agent-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));height:min(560px,calc(100dvh - 110px));background:#fff;color:#111;border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      #agent-panel.open{display:flex}
+      .agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #eee;background:#111;color:#fff}
+      .agent-head button{min-width:44px;min-height:36px;border:1px solid #444;border-radius:999px;background:#222;color:#fff;cursor:pointer}
+      .agent-head button.active{background:#f5d67b;color:#111;border-color:#f5d67b}
+      #agent-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px;background:#fafafa}
+      .agent-msg-user,.agent-msg-ai{max-width:85%;padding:10px 13px;border-radius:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+      .agent-msg-user{align-self:flex-end;background:#111;color:#fff;border-bottom-right-radius:5px}
+      .agent-msg-ai{align-self:flex-start;background:#fff;border:1px solid #e5e5e5;border-bottom-left-radius:5px}
+      .agent-msg-ai pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.5}
+      .agent-copy{margin-top:8px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:#111;color:#fff;cursor:pointer}
+      #agent-form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee;background:#fff}
+      #agent-form button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:#111;color:#fff;cursor:pointer;font-size:16px}
+      #mic-btn{background:#f3f4f6;color:#111}
+      #chat-input{flex:1;min-width:0;min-height:48px;border:1px solid #ddd;border-radius:12px;padding:0 12px;font-size:16px;outline:none}
+      #chat-input:focus{border-color:#d4af37}
+      @media (max-width:480px){
+        #agent-panel{left:12px;right:12px;width:auto;height:min(620px,calc(100dvh - 104px))}
+        #agent-toggle{right:12px}
+      }
+    </style>
+    
+    <button id="agent-toggle" type="button" aria-label="Open chat">💬</button>
+    
+    <section id="agent-panel" aria-label="AI chat">
+      <div class="agent-head">
+        <strong>AI Assistant</strong>
+        <div>
+          <button type="button" class="agent-lang active" data-lang="bn-BD">BN</button>
+          <button type="button" class="agent-lang" data-lang="en-US">EN</button>
+          <button type="button" id="code-btn" aria-pressed="false" title="Code only mode">&lt;/&gt;</button>
+          <button type="button" id="agent-close" aria-label="Close chat">×</button>
+        </div>
+      </div>
+      <div id="agent-messages">
+        <div class="agent-msg-ai">হ্যালো / Hello. Ask me in Bangla or English.</div>
+      </div>
+      <form id="agent-form">
+        <button type="button" id="mic-btn" aria-label="Voice">🎤</button>
+        <input id="chat-input" placeholder="বাংলা বা English লিখুন" autocomplete="off">
+        <button type="submit" id="agent-send">Send</button>
+      </form>
+    </section>
+    
+    <script src="https://js.puter.com/v2/"></script>
+    <script type="module">
+    // ===== Settings =====
+    const isMobile = matchMedia('(pointer: coarse)').matches && innerWidth < 820;
+    const MODEL = isMobile
+      ? 'onnx-community/Qwen3-0.6B-ONNX'
+      : 'onnx-community/Qwen3-1.7B-ONNX';
+    const WHISPER_MODEL = 'onnx-community/whisper-tiny'; // about 40 MB
+    
+    // Fill this from website content only. Never invent.
+    const SITE_INFO = { price: '', service: '', contact: '' };
+    const RULES = [
+      { key: 'price', words: ['dam koto', 'price', 'cost', 'দাম', 'কত টাকা'] },
+      { key: 'service', words: ['service', 'সার্ভিস', 'ki ki kaj', 'what do you do'] },
+      { key: 'contact', words: ['contact', 'যোগাযোগ', 'phone', 'number', 'whatsapp'] }
+    ];
+    
+    let generator = null, modelLoading = null;
+    let transcriber = null, whisperLoading = null;
+    let transformersPromise = null;
+    let voiceLang = 'bn-BD';
+    let puterDisabled = false;
+    let busy = false;
+    let codeOnly = false;
+    let recognition = null;
+    let manualStop = false;
+    
+    // ===== Language =====
+    function detectLang(text) {
+      if (/[\u0980-\u09FF]/.test(text)) return 'bn';
+      if (/\b(dam|koto|chai|lagbe|kivabe|ase|nai|hobe)\b/i.test(text)) return 'banglish';
+      return 'en';
+    }
+    function systemPrompt(text) {
+      const lang = detectLang(text);
+      const name = lang === 'bn' ? 'Bangla'
+        : lang === 'banglish' ? 'Banglish (Bangla in English letters)' : 'English';
+      if (codeOnly) {
+        return \`Return ONLY one fenced code block. No prose before or after. Code comments in \${name}. If no code is possible, return one code block with a short comment in \${name}. Never invent price, phone, or address. /no_think\`;
+      }
+      return \`Answer short and helpful. Reply in \${name}. Never invent price, phone, or address. /no_think\`;
+    }
+    function askRules(text) {
+      const t = text.toLowerCase();
+      for (const r of RULES) {
+        if (SITE_INFO[r.key] && r.words.some(w => t.includes(w))) return SITE_INFO[r.key];
+      }
+      return null;
+    }
+    
+    // ===== Code Only helpers =====
+    function extractCode(answer) {
+      const match = String(answer).match(/\`\`\`[\w-]*\n?([\s\S]*?)\`\`\`/);
+      return (match ? match[1] : String(answer)).trim();
+    }
+    function renderAnswer(el, answer) {
+      el.textContent = '';
+      if (!codeOnly) { el.textContent = answer; return; }
+      const code = extractCode(answer);
+      const pre = document.createElement('pre');
+      const codeEl = document.createElement('code');
+      codeEl.textContent = code;
+      pre.appendChild(codeEl);
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'agent-copy';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+        } catch (e) {
+          copyBtn.textContent = 'Copy failed';
+        }
+      });
+      el.append(pre, copyBtn);
+    }
+    
+    // ===== Transformers.js loader =====
+    function loadTransformers() {
+      if (!transformersPromise) {
+        transformersPromise = import(
+          'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.0'
+        ).then(m => { m.env.useBrowserCache = true; return m; });
+      }
+      return transformersPromise;
+    }
+    function canDownload(force) {
+      const net = navigator.connection;
+      return force || !(net?.saveData ||
+        net?.effectiveType === '2g' || net?.effectiveType === 'slow-2g');
+    }
+    
+    // ===== Qwen background download, silent =====
+    async function downloadModel(force = false) {
+      if (generator) return generator;
+      if (modelLoading) return modelLoading;
+      if (!navigator.gpu || !canDownload(force)) return null;
+      modelLoading = (async () => {
+        try {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter) { modelLoading = null; return null; }
+          const { pipeline } = await loadTransformers();
+          generator = await pipeline('text-generation', MODEL, {
+            device: 'webgpu',
+            dtype: adapter.features.has('shader-f16') ? 'q4f16' : 'q4',
+            progress_callback: () => {}
+          });
+          console.log('Qwen ready:', MODEL);
+          return generator;
+        } catch (e) {
+          console.log('Qwen download failed:', e);
+          modelLoading = null;
+          return null;
+        }
+      })();
+      return modelLoading;
+    }
+    
+    // ===== Whisper-tiny 40 MB background download, silent =====
+    async function downloadWhisper(force = false) {
+      if (transcriber) return transcriber;
+      if (whisperLoading) return whisperLoading;
+      if (!canDownload(force)) return null;
+      whisperLoading = (async () => {
+        try {
+          const { pipeline } = await loadTransformers();
+          const devices = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
+          for (const device of devices) {
+            try {
+              transcriber = await pipeline(
+                'automatic-speech-recognition', WHISPER_MODEL,
+                { device, dtype: 'q8', progress_callback: () => {} }
+              );
+              break;
+            } catch (e) { console.log('Whisper', device, 'failed'); }
+          }
+          if (!transcriber) whisperLoading = null;
+          else console.log('Whisper ready');
+          return transcriber;
+        } catch (e) {
+          console.log('Whisper download failed:', e);
+          whisperLoading = null;
+          return null;
+        }
+      })();
+      return whisperLoading;
+    }
+    
+    function scheduleBackground() {
+      const start = async () => { await downloadWhisper(); await downloadModel(); };
+      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 });
+      else setTimeout(start, 3000);
+    }
+    if (document.readyState === 'complete') scheduleBackground();
+    else window.addEventListener('load', scheduleBackground);
+    
+    // ===== Ask local Qwen =====
+    async function askLocal(text) {
+      try {
+        const gen = await Promise.race([
+          downloadModel(true),
+          new Promise(r => setTimeout(() => r(null), 90000))
+        ]);
+        if (!gen) return null;
+        const out = await gen([
+          { role: 'system', content: systemPrompt(text) },
+          { role: 'user', content: text }
+        ], { max_new_tokens: codeOnly ? 600 : 180, do_sample: false });
+        const generated = out[0].generated_text;
+        const answer = Array.isArray(generated) ? generated.at(-1).content : generated;
+        return String(answer).split('</' + 'think>').pop().trim() || null;
+      } catch (e) {
+        console.log('Local Qwen failed:', e);
+        return null;
+      }
+    }
+    
+    // ===== Ask Puter directly, NO sign-in code =====
+    async function askPuter(text) {
+      if (puterDisabled || !window.puter?.ai?.chat) return null;
+      try {
+        const res = await Promise.race([
+          puter.ai.chat([
+            { role: 'system', content: systemPrompt(text) },
+            { role: 'user', content: text }
+          ], { model: 'gpt-5.4-nano' }),
+          new Promise(r => setTimeout(() => r(null), 120000))
+        ]);
+        if (!res) { puterDisabled = true; return null; }
+        const c = res?.message?.content;
+        if (typeof c === 'string' && c.trim()) return c.trim();
+        if (Array.isArray(c)) {
+          const answer = c.map(x => x.text || '').join('').trim();
+          if (answer) return answer;
+        }
+        puterDisabled = true;
+        return null;
+      } catch (e) {
+        console.log('Puter failed, using local Qwen:', e);
+        puterDisabled = true;
+        return null;
+      }
+    }
+    
+    // ===== Main ask: rules, then Puter, then Qwen =====
+    async function askAI(text) {
+      if (!codeOnly) {
+        const ruleAnswer = askRules(text);
+        if (ruleAnswer) return ruleAnswer;
+      }
+      const puterAnswer = await askPuter(text);
+      if (puterAnswer) return puterAnswer;
+      const localAnswer = await askLocal(text);
+      if (localAnswer) return localAnswer;
+      return detectLang(text) === 'bn'
+        ? 'মডেল এখনো ডাউনলোড হচ্ছে, একটু পরে আবার চেষ্টা করুন।'
+        : 'Model is still downloading, please try again in a moment.';
+    }
+    
+    // ===== Chat UI =====
+    function getInput() { return document.querySelector('#chat-input'); }
+    function addMsg(who, text) {
+      const box = document.querySelector('#agent-messages');
+      const div = document.createElement('div');
+      div.className = who === 'user' ? 'agent-msg-user' : 'agent-msg-ai';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+    async function sendMessage(text) {
+      text = String(text || '').trim();
+      if (!text || busy) return;
+      busy = true;
+      addMsg('user', text);
+      const typing = addMsg('ai', '...');
+      try {
+        const answer = await askAI(text);
+        renderAnswer(typing, answer);
+      } catch (e) {
+        typing.textContent = 'Sorry, something went wrong. Please try again.';
+      } finally {
+        busy = false;
+        const box = document.querySelector('#agent-messages');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+    function updatePlaceholder() {
+      const input = getInput();
+      if (!input) return;
+      input.placeholder = codeOnly
+        ? 'Write code request'
+        : voiceLang.startsWith('bn')
+          ? 'বাংলা বা English লিখুন'
+          : 'Write Bangla or English';
+    }
+    function setVoiceLang(lang) {
+      voiceLang = lang;
+      document.querySelectorAll('.agent-lang').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+      updatePlaceholder();
+    }
+    
+    // ===== Voice: browser first, Whisper fallback =====
+    function handleVoiceText(text) {
+      const input = getInput();
+      if (input) input.value = text;
+      if (!busy) sendMessage(text);
+    }
+    function startVoice() {
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      if (recognition) { manualStop = true; recognition.stop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return startWhisperFallback();
+      manualStop = false;
+      const rec = new SR();
+      recognition = rec;
+      rec.lang = voiceLang;
+      rec.interimResults = true;
+      rec.onresult = e => {
+        const text = [...e.results].map(r => r[0].transcript).join('');
+        const input = getInput();
+        if (input) input.value = text;
+        if (e.results[e.results.length - 1].isFinal) handleVoiceText(text);
+      };
+      rec.onerror = e => {
+        recognition = null;
+        if (manualStop || e.error === 'aborted') return;
+        if (e.error !== 'not-allowed' && e.error !== 'service-not-allowed') {
+          startWhisperFallback();
+        }
+      };
+      rec.onend = () => { recognition = null; manualStop = false; };
+      rec.start();
+    }
+    
+    let recorder = null, chunks = [];
+    async function startWhisperFallback() {
+      const micBtn = document.querySelector('#mic-btn');
+      if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = async () => {
+          if (micBtn) micBtn.textContent = '🎤';
+          stream.getTracks().forEach(t => t.stop());
+          try {
+            const blob = new Blob(chunks, { type: recorder.mimeType });
+            const audio = await blobTo16k(blob);
+            const whisper = await downloadWhisper(true);
+            if (!whisper) return;
+            const out = await whisper(audio, {
+              language: voiceLang.startsWith('bn') ? 'bengali' : 'english',
+              task: 'transcribe', chunk_length_s: 30, stride_length_s: 5
+            });
+            if (out.text?.trim()) handleVoiceText(out.text.trim());
+          } catch (e) { console.log('Whisper voice failed:', e); }
+        };
+        recorder.start();
+        if (micBtn) micBtn.textContent = 'Stop';
+      } catch (e) {
+        console.log('Mic failed:', e);
+      }
+    }
+    async function blobTo16k(blob) {
+      const ctx = new AudioContext();
+      const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const offline = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
+      const src = offline.createBufferSource();
+      src.buffer = audio;
+      src.connect(offline.destination);
+      src.start();
+      const rendered = await offline.startRendering();
+      await ctx.close();
+      return rendered.getChannelData(0);
+    }
+    
+    // ===== Buttons =====
+    const panel = document.querySelector('#agent-panel');
+    document.querySelector('#agent-toggle').addEventListener('click', () => {
+      panel.classList.toggle('open');
+      if (panel.classList.contains('open')) getInput()?.focus();
+    });
+    document.querySelector('#agent-close').addEventListener('click', () => {
+      panel.classList.remove('open');
+    });
+    document.querySelectorAll('.agent-lang').forEach(btn => {
+      btn.addEventListener('click', () => setVoiceLang(btn.dataset.lang));
+    });
+    const codeBtn = document.querySelector('#code-btn');
+    codeBtn.addEventListener('click', () => {
+      codeOnly = !codeOnly;
+      codeBtn.classList.toggle('active', codeOnly);
+      codeBtn.setAttribute('aria-pressed', String(codeOnly));
+      updatePlaceholder();
+      getInput()?.focus();
+    });
+    document.querySelector('#mic-btn').addEventListener('click', startVoice);
+    document.querySelector('#agent-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = getInput();
+      const text = input.value.trim();
+      if (!text || busy) return;
+      input.value = '';
+      sendMessage(text);
+    });
+    
+    window.askAI = askAI;
+    window.sendMessage = sendMessage;
+    window.startVoice = startVoice;
+    window.setVoiceLang = setVoiceLang;
+    </script>
   </body>
 </html>
