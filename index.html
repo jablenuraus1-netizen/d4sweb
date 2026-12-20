@@ -353,11 +353,26 @@
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
           ]);
           const runtime = new Wllama(WasmFromCDN, { allowOffline: true });
-          await runtime.loadModel([file], {
+          const loadOptions = {
             n_ctx: IS_ANDROID ? 1024 : 2048,
             n_threads: Math.max(1, Math.min(IS_ANDROID ? 2 : 4, (navigator.hardwareConcurrency || (IS_ANDROID ? 2 : 4)) - 1))
-          });
+          };
+          let gpuAccelerated = false;
+          const webGpuAvailable = typeof runtime.isSupportWebGPU === 'function' && runtime.isSupportWebGPU();
+          if (webGpuAvailable) {
+            try {
+              await runtime.loadModel([file], { ...loadOptions, n_gpu_layers: 99 });
+              gpuAccelerated = true;
+            } catch (gpuError) {
+              console.warn('WebGPU model loading failed; retrying with CPU:', gpuError);
+              try { await runtime.exit(); } catch (_) {}
+            }
+          }
+          if (!gpuAccelerated) {
+            await runtime.loadModel([file], { ...loadOptions, n_gpu_layers: 0 });
+          }
           qwenRuntime = runtime;
+          console.info('D4S local AI backend:', gpuAccelerated ? 'WebGPU' : 'WASM CPU');
           setQwenStatus(savedForReuse
             ? 'Local Qwen ready. Your model is saved on this device and will be reused on future visits.'
             : 'Local Qwen ready for this visit. Browser storage was unavailable, so select the GGUF again next time.');
@@ -419,7 +434,7 @@
     else window.addEventListener('load', scheduleBackground);
     
     // ===== Ask local Qwen =====
-    async function askLocal(text) {
+    async function askLocal(text, onToken) {
       try {
         // Restore a previously saved model, but never trigger a surprise 339 MB download.
         const runtime = qwenRuntime || await restoreSavedQwenModel();
@@ -430,17 +445,26 @@
         }
         const messages = [
           { role: 'system', content: systemPrompt(text) },
-          ...conversationHistory.slice(-12),
+          ...conversationHistory.slice(-(IS_ANDROID ? 6 : 10)),
           { role: 'user', content: text }
         ];
-        const out = await runtime.createChatCompletion({
+        let answer = '';
+        const stream = await runtime.createChatCompletion({
           messages,
           max_tokens: codeOnly ? (IS_ANDROID ? 192 : 600) : (IS_ANDROID ? 96 : 180),
           temperature: 0.2,
           top_k: 40,
-          top_p: 0.9
+          top_p: 0.9,
+          cache_prompt: true,
+          stream: true
         });
-        const answer = String(out.choices?.[0]?.message?.content || '').trim();
+        for await (const chunk of stream) {
+          const token = chunk.choices?.[0]?.delta?.content || '';
+          if (!token) continue;
+          answer += token;
+          if (typeof onToken === 'function') onToken(token, answer);
+        }
+        answer = answer.trim();
         if (!answer) return null;
         conversationHistory.push(
           { role: 'user', content: text },
@@ -457,12 +481,15 @@
     }
 
     // ===== Main ask: rules, then local Qwen =====
-    async function askAI(text) {
+    async function askAI(text, onToken) {
       if (!codeOnly) {
         const ruleAnswer = askRules(text);
-        if (ruleAnswer) return ruleAnswer;
+        if (ruleAnswer) {
+          if (typeof onToken === 'function') onToken(ruleAnswer, ruleAnswer);
+          return ruleAnswer;
+        }
       }
-      const localAnswer = await askLocal(text);
+      const localAnswer = await askLocal(text, onToken);
       if (localAnswer) return localAnswer;
       return 'The local Qwen model is not ready. Open the assistant, download the model, and select the GGUF file to enable local AI.';
     }
@@ -485,7 +512,13 @@
       addMsg('user', text);
       const typing = addMsg('ai', 'Thinking…');
       try {
-        const answer = await askAI(text);
+        const answer = await askAI(text, (_token, accumulated) => {
+          if (!codeOnly) {
+            typing.textContent = accumulated;
+            const box = document.querySelector('#agent-messages');
+            box.scrollTop = box.scrollHeight;
+          }
+        });
         renderAnswer(typing, answer);
       } catch (e) {
         typing.textContent = 'Sorry, something went wrong. Please try again.';
