@@ -158,10 +158,6 @@
     
     // ===== Local Qwen GGUF via llama.cpp WebAssembly =====
     function setQwenStatus(message) {
-      if (/^Local Qwen ready\\b/.test(message)) {
-        document.querySelector('#qwen-status')?.remove();
-        return;
-      }
       const box = document.querySelector('#agent-messages');
       if (!box) return;
       let status = document.querySelector('#qwen-status');
