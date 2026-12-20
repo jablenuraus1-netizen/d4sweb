@@ -157,10 +157,11 @@ async function askPuter(question: string): Promise<string | null> {
   if (puterDisabled) return null;
   try {
     await loadPuterScript();
-    if (!agentWindow().puter?.ai?.chat) { puterDisabled = true; return null; }
+    const puter = agentWindow().puter;
+    if (!puter?.ai?.chat) { puterDisabled = true; return null; }
     const system = 'You are the concise D4S Platform website assistant. Reply in the same language and script style as the visitor. Use only the verified website information below. Never invent prices, phone numbers, addresses, guarantees, or features. If information is not listed, say you do not have it. Pricing: no fixed prices are published; recommend the free consultation.\n' + JSON.stringify(SITE_INFO);
     const response = await Promise.race([
-      agentWindow().puter.ai.chat([{ role: 'system', content: system }, { role: 'user', content: question }], { model: 'gpt-5.4-nano' }),
+      puter.ai.chat([{ role: 'system', content: system }, { role: 'user', content: question }], { model: 'gpt-5.4-nano' }),
       new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 45000)),
     ]);
     if (!response) { puterDisabled = true; return null; }
