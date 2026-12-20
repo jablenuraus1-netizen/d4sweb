@@ -56,10 +56,6 @@ export async function createNanoSession(
 ): Promise<NanoSession> {
   const api = getLanguageModel();
   if (!api) throw new Error('Gemini Nano is not supported in this browser.');
-  const availability = await api.availability();
-  if (availability === 'unavailable') {
-    throw new Error('Gemini Nano is unavailable on this device. Use a supported desktop Chrome browser and check its on-device AI settings.');
-  }
   return api.create({
     initialPrompts: [{
       role: 'system',
