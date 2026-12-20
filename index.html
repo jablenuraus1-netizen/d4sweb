@@ -485,7 +485,7 @@
       const typing = addMsg('ai', '...');
       try {
         const answer = await askAI(text);
-        renderAnswer(typing, answer, !isGreeting(text) && (codeOnly || isCodeRequest(text)));
+        renderAnswer(typing, answer, !isGreeting(text) && isCodeRequest(text));
       } catch (e) {
         typing.textContent = 'Sorry, something went wrong. Please try again.';
       } finally {
