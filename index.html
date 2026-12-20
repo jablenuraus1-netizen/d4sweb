@@ -513,11 +513,9 @@
       const typing = addMsg('ai', 'Thinking…');
       try {
         const answer = await askAI(text, (_token, accumulated) => {
-          if (!codeOnly) {
-            typing.textContent = accumulated;
-            const box = document.querySelector('#agent-messages');
-            box.scrollTop = box.scrollHeight;
-          }
+          typing.textContent = accumulated;
+          const box = document.querySelector('#agent-messages');
+          box.scrollTop = box.scrollHeight;
         });
         renderAnswer(typing, answer);
       } catch (e) {
