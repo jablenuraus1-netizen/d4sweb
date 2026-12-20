@@ -17,13 +17,14 @@
     <style>
       #agent-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:#111;color:#f5d67b;font-size:24px;cursor:pointer;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:manipulation}
       #agent-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));background:#fff;color:#111;border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-      #qwen-download-controls{display:flex;flex-direction:column;gap:9px;margin:10px 0;padding:13px;border:1px solid #e6d8a8;border-radius:14px;background:#fffdf5;color:#222}
+      #qwen-download-controls{display:none!important;flex-direction:column;flex-direction:column;gap:9px;margin:10px 0;padding:13px;border:1px solid #e6d8a8;border-radius:14px;background:#fffdf5;color:#222}
       #qwen-download-controls .qwen-model-title{font-weight:750;font-size:14px}
       #qwen-download-controls .qwen-model-help{font-size:12px;line-height:1.45;color:#555}
       #qwen-download-controls button{min-height:46px;padding:10px 14px;border:0;border-radius:11px;background:#171717;color:#f5d67b;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation}
       #qwen-download-controls button+button{background:#eee;color:#222}
       #qwen-download-controls button:focus-visible{outline:3px solid #d4af37;outline-offset:2px}
       @supports (height: 100dvh){#agent-panel{height:min(560px,calc(100dvh - 110px))}}
+      #qwen-status,.agent-lang,#code-btn{display:none!important}
       #agent-panel.open{display:flex}
       .agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #eee;background:#111;color:#fff}
       .agent-head button{min-width:44px;min-height:36px;border:1px solid #444;border-radius:999px;background:#222;color:#fff;cursor:pointer}
@@ -51,14 +52,14 @@
       <div class="agent-head">
         <strong>AI Assistant</strong>
         <div>
-          <button type="button" class="agent-lang active" data-lang="bn-BD">BN</button>
-          <button type="button" class="agent-lang" data-lang="en-US">EN</button>
+          <button type="button" class="agent-lang" data-lang="bn-BD">BN</button>
+          <button type="button" class="agent-lang active" data-lang="en-US">EN</button>
           <button type="button" id="code-btn" aria-pressed="false" title="Code only mode">&lt;/&gt;</button>
           <button type="button" id="agent-close" aria-label="Close chat">×</button>
         </div>
       </div>
       <div id="agent-messages">
-        <div class="agent-msg-ai">হ্যালো / Hello. Ask me in Bangla or English.</div>
+        <div class="agent-msg-ai">Hello. Ask me anything.</div>
       </div>
       <form id="agent-form">
         <button type="button" id="mic-btn" aria-label="Voice">🎤</button>
@@ -84,7 +85,7 @@
     let qwenRuntime = null, modelLoading = null, qwenRestorePromise = null, qwenAutoDownloadPromise = null;
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
-    let voiceLang = 'bn-BD';
+    let voiceLang = 'en-US';
     let busy = false;
     let codeOnly = false;
     // Keep a bounded, per-tab conversation so local GGUF inference has context.
@@ -492,11 +493,7 @@
     function updatePlaceholder() {
       const input = getInput();
       if (!input) return;
-      input.placeholder = codeOnly
-        ? 'Write code request'
-        : voiceLang.startsWith('bn')
-          ? 'বাংলা বা English লিখুন'
-          : 'Write Bangla or English';
+      input.placeholder = codeOnly ? 'Write code request' : 'Write Bangla or English';
     }
     function setVoiceLang(lang) {
       voiceLang = lang;
