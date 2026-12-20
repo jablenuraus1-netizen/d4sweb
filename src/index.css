@@ -2943,7 +2943,7 @@ textarea {
   gap: 7px;
   margin-top: 11px;
 }
-.d4s-agent-links a,
+.d4s-agent-links a, .d4s-agent-links button,
 .d4s-agent-suggestions button {
   display: inline-flex;
   align-items: center;
@@ -2958,7 +2958,7 @@ textarea {
   text-decoration: none;
   cursor: pointer;
 }
-.d4s-agent-links a:hover,
+.d4s-agent-links a:hover, .d4s-agent-links button:hover,
 .d4s-agent-suggestions button:hover { background: rgba(45, 212, 191, .16); border-color: var(--teal-bright); }
 .d4s-agent-loading { color: var(--text-muted); font-size: .82rem; }
 .d4s-agent-notice {
