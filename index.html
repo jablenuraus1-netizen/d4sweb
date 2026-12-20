@@ -352,11 +352,26 @@
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
             import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
           ]);
-          const runtime = new Wllama(WasmFromCDN, { allowOffline: true });
-          await runtime.loadModel([file], {
-            n_ctx: IS_ANDROID ? 1024 : 2048,
+          const loadParams = {
+            n_ctx: IS_ANDROID ? 1024 : 1536,
             n_threads: Math.max(1, Math.min(IS_ANDROID ? 2 : 4, (navigator.hardwareConcurrency || (IS_ANDROID ? 2 : 4)) - 1))
-          });
+          };
+          const gpuAdapter = navigator.gpu
+            ? await navigator.gpu.requestAdapter().catch(() => null)
+            : null;
+          let runtime = new Wllama(WasmFromCDN, { allowOffline: true });
+          try {
+            await runtime.loadModel([file], {
+              ...loadParams,
+              n_gpu_layers: gpuAdapter ? 99 : 0
+            });
+          } catch (gpuError) {
+            if (!gpuAdapter) throw gpuError;
+            console.warn('WebGPU model load failed; retrying with CPU/WASM:', gpuError);
+            try { await runtime.exit(); } catch (_) {}
+            runtime = new Wllama(WasmFromCDN, { allowOffline: true });
+            await runtime.loadModel([file], { ...loadParams, n_gpu_layers: 0 });
+          }
           qwenRuntime = runtime;
           setQwenStatus(savedForReuse
             ? 'Local Qwen ready. Your model is saved on this device and will be reused on future visits.'
@@ -419,35 +434,45 @@
     else window.addEventListener('load', scheduleBackground);
     
     // ===== Ask local Qwen =====
-    async function askLocal(text) {
+    async function askLocal(text, onToken) {
       try {
         // Restore a previously saved model, but never trigger a surprise 339 MB download.
         const runtime = qwenRuntime || await restoreSavedQwenModel();
         if (!runtime) {
           ensureQwenDownloadControls();
-          setQwenStatus('Qwen is not installed on this device yet. Tap Download model, then select the completed GGUF file.');
+          setQwenStatus('Qwen is not installed on this device yet. Install the free local model to enable AI on this device.');
           return null;
         }
         const messages = [
           { role: 'system', content: systemPrompt(text) },
-          ...conversationHistory.slice(-12),
+          ...conversationHistory.slice(-8),
           { role: 'user', content: text }
         ];
-        const out = await runtime.createChatCompletion({
+        const stream = await runtime.createChatCompletion({
           messages,
-          max_tokens: codeOnly ? (IS_ANDROID ? 192 : 600) : (IS_ANDROID ? 96 : 180),
+          max_tokens: codeOnly ? (IS_ANDROID ? 160 : 600) : (IS_ANDROID ? 80 : 180),
           temperature: 0.2,
           top_k: 40,
-          top_p: 0.9
+          top_p: 0.9,
+          cache_prompt: true,
+          stream: true
         });
-        const answer = String(out.choices?.[0]?.message?.content || '').trim();
+        let answer = '';
+        for await (const chunk of stream) {
+          const piece = chunk.choices?.[0]?.delta?.content;
+          if (typeof piece === 'string' && piece) {
+            answer += piece;
+            if (onToken) onToken(piece, answer);
+          }
+        }
+        answer = answer.trim();
         if (!answer) return null;
         conversationHistory.push(
           { role: 'user', content: text },
           { role: 'assistant', content: answer }
         );
-        // Keep context bounded for the small 2,048-token browser runtime.
-        if (conversationHistory.length > 16) conversationHistory = conversationHistory.slice(-16);
+        // Keep recent turns only to reduce prompt-prefill latency on mobile devices.
+        if (conversationHistory.length > 12) conversationHistory = conversationHistory.slice(-12);
         return answer;
       } catch (e) {
         console.error('Local Qwen inference failed:', e);
@@ -457,14 +482,14 @@
     }
 
     // ===== Main ask: rules, then local Qwen =====
-    async function askAI(text) {
+    async function askAI(text, onToken) {
       if (!codeOnly) {
         const ruleAnswer = askRules(text);
         if (ruleAnswer) return ruleAnswer;
       }
-      const localAnswer = await askLocal(text);
+      const localAnswer = await askLocal(text, onToken);
       if (localAnswer) return localAnswer;
-      return 'The local Qwen model is not ready. Open the assistant, download the model, and select the GGUF file to enable local AI.';
+      return 'The local Qwen model is not ready. Install the free local model on this device to enable AI.';
     }
     
     // ===== Chat UI =====
@@ -485,7 +510,11 @@
       addMsg('user', text);
       const typing = addMsg('ai', 'Thinking…');
       try {
-        const answer = await askAI(text);
+        const answer = await askAI(text, piece => {
+          typing.textContent += piece;
+          const box = document.querySelector('#agent-messages');
+          box.scrollTop = box.scrollHeight;
+        });
         renderAnswer(typing, answer);
       } catch (e) {
         typing.textContent = 'Sorry, something went wrong. Please try again.';
