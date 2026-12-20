@@ -4,9 +4,9 @@ import {
   HOME_STATS,
   OUTCOMES,
   PROCESS_STEPS,
-  SITE,
   type BuildItem,
 } from '../data';
+import { SITE } from '../config';
 
 export interface AgentLink {
   label: string;
@@ -253,6 +253,12 @@ export function answerAgentQuery(
       };
     }
     return { text: 'Name the two D4S builds you want compared, for example: “Compare CRM & Client Portal with Business Management Software”.', links: [{ label: 'Browse builds', href: '#/services' }] };
+  }
+
+  if (pageText && /(file|document|attachment|uploaded|summarize|summary|csv|json)/.test(q)) {
+    return {
+      text: 'I extracted this text locally from **' + 'the attached file or selected content' + '**. Here is the available excerpt (up to 1,400 characters):\\n\\n' + pageText.slice(0, 1400) + (pageText.length > 1400 ? '\\n\\nThe excerpt is truncated. This offline engine does not run a generative model over attachments.' : ''),
+    };
   }
 
   if (pageText && /(explain|what is this|what does this|selected|this section|this element)/.test(q)) {
