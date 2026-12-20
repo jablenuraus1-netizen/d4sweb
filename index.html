@@ -15,8 +15,15 @@
     <script type="module" src="/src/main.tsx"></script>
 
     <style>
-      #agent-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:#111;color:#f5d67b;font-size:24px;cursor:pointer;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-      #agent-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));height:min(560px,calc(100dvh - 110px));background:#fff;color:#111;border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      #agent-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1px solid rgba(212,175,55,.55);background:#111;color:#f5d67b;font-size:24px;cursor:pointer;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:manipulation}
+      #agent-panel{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 110px));background:#fff;color:#111;border:1px solid rgba(212,175,55,.45);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+      #qwen-download-controls{display:flex;flex-direction:column;gap:9px;margin:10px 0;padding:13px;border:1px solid #e6d8a8;border-radius:14px;background:#fffdf5;color:#222}
+      #qwen-download-controls .qwen-model-title{font-weight:750;font-size:14px}
+      #qwen-download-controls .qwen-model-help{font-size:12px;line-height:1.45;color:#555}
+      #qwen-download-controls button{min-height:46px;padding:10px 14px;border:0;border-radius:11px;background:#171717;color:#f5d67b;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation}
+      #qwen-download-controls button+button{background:#eee;color:#222}
+      #qwen-download-controls button:focus-visible{outline:3px solid #d4af37;outline-offset:2px}
+      @supports (height: 100dvh){#agent-panel{height:min(560px,calc(100dvh - 110px))}}
       #agent-panel.open{display:flex}
       .agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #eee;background:#111;color:#fff}
       .agent-head button{min-width:44px;min-height:36px;border:1px solid #444;border-radius:999px;background:#222;color:#fff;cursor:pointer}
@@ -169,15 +176,26 @@
     const QWEN_DOWNLOAD_URL = 'https://huggingface.co/' + QWEN_REPO + '/resolve/main/' + QWEN_FILE + '?download=true';
     const QWEN_DOWNLOAD_FLAG = 'd4s-qwen-native-download-started-v1';
 
+    const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
+
     function ensureQwenDownloadControls() {
       const box = document.querySelector('#agent-messages');
       if (!box || document.querySelector('#qwen-download-controls')) return;
       const controls = document.createElement('div');
       controls.id = 'qwen-download-controls';
-      controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;';
+      controls.setAttribute('aria-label', 'Local AI model download');
+      const title = document.createElement('div');
+      title.className = 'qwen-model-title';
+      title.textContent = 'Local AI model · Qwen 0.5B';
+      const help = document.createElement('div');
+      help.className = 'qwen-model-help';
+      help.textContent = IS_ANDROID
+        ? 'Download the 339 MB model to your Android Downloads folder. If automatic download is blocked, tap Download model.'
+        : 'Download the 339 MB model. Your browser Downloads manager handles the transfer.';
       const download = document.createElement('button');
       download.type = 'button';
-      download.textContent = 'Download model file';
+      download.textContent = '↓  Download model (339 MB)';
+      download.setAttribute('aria-label', 'Download Qwen AI model, approximately 339 megabytes');
       download.addEventListener('click', () => startNativeModelDownload(true));
       const choose = document.createElement('button');
       choose.type = 'button';
@@ -187,20 +205,21 @@
       picker.type = 'file';
       picker.accept = '.gguf,application/octet-stream';
       picker.hidden = true;
+      picker.setAttribute('aria-label', 'Choose downloaded Qwen GGUF model');
       picker.addEventListener('change', async () => {
         const file = picker.files && picker.files[0];
         if (file) await loadLocalQwenFile(file);
         picker.value = '';
       });
-      controls.append(download, choose, picker);
-      box.appendChild(controls);
+      controls.append(title, help, download, choose, picker);
+      box.insertBefore(controls, box.firstChild);
     }
 
     function startNativeModelDownload(force = false) {
       ensureQwenDownloadControls();
       try {
-        if (!force && localStorage.getItem(QWEN_DOWNLOAD_FLAG) === '1') {
-          setQwenStatus('If the model download finished in your browser Downloads, select the GGUF file below. If it did not start or was interrupted, click Download model file.');
+        if (!force && !IS_ANDROID && localStorage.getItem(QWEN_DOWNLOAD_FLAG) === '1') {
+          setQwenStatus('If the model download finished in your browser Downloads, select the GGUF file below. If it did not start or was interrupted, click Download model.');
           return;
         }
         const link = document.createElement('a');
@@ -211,8 +230,10 @@
         document.body.appendChild(link);
         link.click();
         link.remove();
-        localStorage.setItem(QWEN_DOWNLOAD_FLAG, '1');
-        setQwenStatus('Model download handed to your browser. It can continue in the browser Downloads manager after this tab closes. When complete, return here and select the downloaded GGUF file.');
+        if (!IS_ANDROID || force) localStorage.setItem(QWEN_DOWNLOAD_FLAG, '1');
+        setQwenStatus(IS_ANDROID
+          ? 'Download request sent to Android. Check Chrome ⋮ → Downloads. If nothing appears, tap Download model above; keep Chrome open until the download starts.'
+          : 'Model download handed to your browser. It can continue in the browser Downloads manager after this tab closes. When complete, return here and select the downloaded GGUF file.');
       } catch (e) {
         setQwenStatus('Automatic download was blocked. Click Download model file, then select the completed GGUF file here.');
       }
@@ -253,7 +274,9 @@
     async function downloadModel(force = false) {
       if (qwenRuntime) return qwenRuntime;
       ensureQwenDownloadControls();
-      setQwenStatus('Download the model file using the browser Downloads manager, then select the completed GGUF file below. The browser-managed download can continue after this tab closes.');
+      setQwenStatus(IS_ANDROID
+        ? 'Your Android browser may require a tap to start large downloads. Tap Download model above, then check Chrome ⋮ → Downloads. When complete, select the GGUF file here.'
+        : 'Download the model file using the browser Downloads manager, then select the completed GGUF file below. The browser-managed download can continue after this tab closes.');
       return null;
     }
 
