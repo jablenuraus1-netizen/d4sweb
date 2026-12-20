@@ -87,6 +87,8 @@
     let voiceLang = 'bn-BD';
     let busy = false;
     let codeOnly = false;
+    // Keep a bounded, per-tab conversation so local GGUF inference has context.
+    let conversationHistory = [];
     let recognition = null;
     let manualStop = false;
     
@@ -266,6 +268,9 @@
           console.warn('Could not restore saved Qwen model:', e);
           setQwenStatus('Saved model could not be opened. Tap “Select downloaded GGUF” and choose it again.');
           return null;
+        } finally {
+          // A failed restore must not permanently block a later retry.
+          if (!qwenRuntime) qwenRestorePromise = null;
         }
       })();
       return qwenRestorePromise;
@@ -398,35 +403,49 @@
     }
     
     function scheduleBackground() {
-      const start = async () => {
-        await Promise.allSettled([downloadWhisper(), restoreSavedQwenModel()]);
-        if (!qwenRuntime) await downloadAndSaveQwenModel();
-      };
+      const start = () => { downloadWhisper(); };
       if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
       else setTimeout(start, 1000);
     }
-    // First visit: automatically fetch and persist Qwen. Later visits: restore the saved local model.
+    // Do not download a large GGUF file on page load. Restore a saved model only
+    // when the visitor opens the assistant; new downloads require an explicit tap.
     if (document.readyState === 'complete') scheduleBackground();
     else window.addEventListener('load', scheduleBackground);
     
     // ===== Ask local Qwen =====
     async function askLocal(text) {
       try {
-        const runtime = qwenRuntime || await restoreSavedQwenModel() || await downloadModel(true);
-        if (!runtime) return null;
+        // Restore a previously saved model, but never trigger a surprise 339 MB download.
+        const runtime = qwenRuntime || await restoreSavedQwenModel();
+        if (!runtime) {
+          ensureQwenDownloadControls();
+          setQwenStatus('Qwen is not installed on this device yet. Tap Download model, then select the completed GGUF file.');
+          return null;
+        }
+        const messages = [
+          { role: 'system', content: systemPrompt(text) },
+          ...conversationHistory.slice(-12),
+          { role: 'user', content: text }
+        ];
         const out = await runtime.createChatCompletion({
-          messages: [
-            { role: 'system', content: systemPrompt(text) },
-            { role: 'user', content: text }
-          ],
+          messages,
           max_tokens: codeOnly ? 600 : 180,
-          temperature: 0,
+          temperature: 0.2,
           top_k: 40,
           top_p: 0.9
         });
-        return String(out.choices?.[0]?.message?.content || '').trim() || null;
+        const answer = String(out.choices?.[0]?.message?.content || '').trim();
+        if (!answer) return null;
+        conversationHistory.push(
+          { role: 'user', content: text },
+          { role: 'assistant', content: answer }
+        );
+        // Keep context bounded for the small 2,048-token browser runtime.
+        if (conversationHistory.length > 16) conversationHistory = conversationHistory.slice(-16);
+        return answer;
       } catch (e) {
         console.error('Local Qwen inference failed:', e);
+        setQwenStatus('The local model could not generate a response. Check available memory and try again.');
         return null;
       }
     }
@@ -439,7 +458,7 @@
       }
       const localAnswer = await askLocal(text);
       if (localAnswer) return localAnswer;
-      return 'Try after sometime';
+      return 'The local Qwen model is not ready. Open the assistant, download the model, and select the GGUF file to enable local AI.';
     }
     
     // ===== Chat UI =====
