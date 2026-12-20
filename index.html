@@ -98,9 +98,9 @@
       const name = lang === 'bn' ? 'Bangla'
         : lang === 'banglish' ? 'Banglish (Bangla in English letters)' : 'English';
       if (codeOnly) {
-        return \`Return ONLY one fenced code block. No prose before or after. Code comments in \${name}. If no code is possible, return one code block with a short comment in \${name}. Never invent price, phone, or address. /no_think\`;
+        return `Return ONLY one fenced code block. No prose before or after. Code comments in ${name}. If no code is possible, return one code block with a short comment in ${name}. Never invent price, phone, or address. /no_think`;
       }
-      return \`Answer short and helpful. Reply in \${name}. Never invent price, phone, or address. /no_think\`;
+      return `Answer short and helpful. Reply in ${name}. Never invent price, phone, or address. /no_think`;
     }
     function askRules(text) {
       const t = text.toLowerCase();
@@ -112,7 +112,7 @@
     
     // ===== Code Only helpers =====
     function extractCode(answer) {
-      const match = String(answer).match(/\`\`\`[\w-]*\n?([\s\S]*?)\`\`\`/);
+      const match = String(answer).match(/```[\w-]*\n?([\s\S]*?)```/);
       return (match ? match[1] : String(answer)).trim();
     }
     function renderAnswer(el, answer) {
