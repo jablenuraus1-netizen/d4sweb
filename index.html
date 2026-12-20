@@ -81,7 +81,7 @@
       { key: 'contact', words: ['contact', 'যোগাযোগ', 'phone', 'number', 'whatsapp'] }
     ];
     
-    let qwenRuntime = null, modelLoading = null, qwenRestorePromise = null;
+    let qwenRuntime = null, modelLoading = null, qwenRestorePromise = null, qwenAutoDownloadPromise = null;
     let transcriber = null, whisperLoading = null;
     let transformersPromise = null;
     let voiceLang = 'bn-BD';
@@ -271,6 +271,31 @@
       return qwenRestorePromise;
     }
 
+    async function downloadAndSaveQwenModel() {
+      if (qwenRuntime) return qwenRuntime;
+      if (qwenAutoDownloadPromise) return qwenAutoDownloadPromise;
+      qwenAutoDownloadPromise = (async () => {
+        try {
+          setQwenStatus('Downloading Qwen model automatically for first-time setup… 339 MB. Keep this page open until it finishes.');
+          const response = await fetch(QWEN_DOWNLOAD_URL, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'force-cache' });
+          if (!response.ok) throw new Error('Model download failed: HTTP ' + response.status);
+          const blob = await response.blob();
+          if (!blob.size) throw new Error('The downloaded model file is empty.');
+          const file = new File([blob], QWEN_FILE, { type: 'application/octet-stream', lastModified: Date.now() });
+          await saveQwenFileForReuse(file);
+          setQwenStatus('Qwen model downloaded and saved on this device. Loading it now…');
+          return await loadLocalQwenFile(file, false);
+        } catch (e) {
+          console.error('Automatic Qwen download failed:', e);
+          setQwenStatus('Automatic model download failed or was interrupted. It will retry on your next website visit. You can also use Download model.');
+          return null;
+        } finally {
+          qwenAutoDownloadPromise = null;
+        }
+      })();
+      return qwenAutoDownloadPromise;
+    }
+
     function startNativeModelDownload(force = false) {
       ensureQwenDownloadControls();
       try {
@@ -375,11 +400,14 @@
     }
     
     function scheduleBackground() {
-      const start = async () => { await downloadWhisper(); };
-      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 });
-      else setTimeout(start, 3000);
+      const start = async () => {
+        await Promise.allSettled([downloadWhisper(), restoreSavedQwenModel()]);
+        if (!qwenRuntime) await downloadAndSaveQwenModel();
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
+      else setTimeout(start, 1000);
     }
-    // Qwen is never downloaded automatically. The user starts it with the Download model button.
+    // First visit: automatically fetch and persist Qwen. Later visits: restore the saved local model.
     if (document.readyState === 'complete') scheduleBackground();
     else window.addEventListener('load', scheduleBackground);
     
